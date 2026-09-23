@@ -1,5 +1,5 @@
-import crypto from "node:crypto"
 import { type NextRequest, NextResponse } from "next/server"
+import { hmacSHA256 } from "@/lib/edge-crypto"
 
 export const runtime = 'edge'
 
@@ -28,7 +28,8 @@ export async function POST(request: NextRequest) {
     // Validate signature
     const signature = request.headers.get("x-hub-signature-256")
     if (APP_SECRET && signature) {
-      const expected = "sha256=" + crypto.createHmac("sha256", APP_SECRET).update(rawBody, "utf8").digest("hex")
+      const hash = await hmacSHA256(APP_SECRET, rawBody)
+      const expected = "sha256=" + hash
       if (signature !== expected) {
         console.error("[webhook] Invalid signature")
         if (process.env.DISABLE_WEBHOOK_SIGNATURE_CHECK !== "true") {

@@ -1,6 +1,6 @@
-import crypto from "node:crypto"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { toBase64 } from "@/lib/edge-crypto"
 
 export const runtime = 'edge'
 
@@ -23,12 +23,12 @@ export async function POST() {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64"),
+        Authorization: "Basic " + toBase64(`${keyId}:${keySecret}`),
       },
       body: JSON.stringify({
         amount: 29900, // ₹299 in paise
         currency: "INR",
-        receipt: `autodm_${user.id}_${Date.now()}`,
+        receipt: `givereply_${user.id}_${Date.now()}`,
         notes: {
           user_id: user.id,
           plan: "pro",

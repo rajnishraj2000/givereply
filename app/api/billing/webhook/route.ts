@@ -1,6 +1,6 @@
-import crypto from "node:crypto"
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase/admin"
+import { hmacSHA256 } from "@/lib/edge-crypto"
 
 export const runtime = 'edge'
 
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET
     if (webhookSecret) {
       const signature = req.headers.get("x-razorpay-signature")
-      const expected = crypto.createHmac("sha256", webhookSecret).update(rawBody).digest("hex")
+      const expected = await hmacSHA256(webhookSecret, rawBody)
       if (signature !== expected) {
         return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
       }
