@@ -37,6 +37,10 @@ const themeBootstrap = `
 })();
 `.trim()
 
+import { Inter } from "next/font/google"
+
+const inter = Inter({ subsets: ["latin"] })
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -45,16 +49,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body
-        className="font-['Inter',sans-serif] antialiased bg-background text-foreground"
+        className={`${inter.className} antialiased bg-background text-foreground`}
         suppressHydrationWarning
       >
         <ThemeProvider>
