@@ -1,0 +1,133 @@
+const GRAPH = "https://graph.instagram.com/v24.0"
+
+export interface IGButton {
+  type: "web_url" | "postback"
+  title: string
+  url?: string
+  payload?: string
+}
+
+export interface IGCard {
+  title: string
+  subtitle?: string
+  image_url?: string
+  buttons: IGButton[]
+}
+
+export interface SendResult {
+  ok: boolean
+  id?: string
+  error?: any
+}
+
+async function post(path: string, token: string, body: any): Promise<SendResult> {
+  try {
+    const res = await fetch(`${GRAPH}/${path}?access_token=${encodeURIComponent(token)}`, {
+      method: "POST",
+      signal: AbortSignal.timeout(15000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+    const json = await res.json()
+    if (!res.ok || json.error) {
+      console.error(`[ig-api] ${path} failed:`, JSON.stringify(json.error))
+      return { ok: false, error: json.error || `HTTP ${res.status}` }
+    }
+    return { ok: true, id: json.id || json.message_id }
+  } catch (e) {
+    console.error(`[ig-api] ${path} network error:`, e)
+    return { ok: false, error: e }
+  }
+}
+
+export function buildFollowGateCard(params: {
+  username: string
+  ruleId: string
+  title?: string
+  subtitle?: string
+}): IGCard {
+  return {
+    title: params.title ?? "Before you lose me 🔒",
+    subtitle: params.subtitle ?? `Follow @${params.username} to unlock this content!`,
+    buttons: [
+      { type: "web_url", url: `https://instagram.com/${params.username}`, title: "Follow" },
+      { type: "postback", title: "I Followed! ✅", payload: `UNLOCK_CONTENT_${params.ruleId}` },
+    ],
+  }
+}
+
+function buildCardAttachment(card: IGCard) {
+  const buttons = (card.buttons || []).filter(b => b.title).map(b => ({
+    type: b.type,
+    title: b.title,
+    url: b.type === "web_url" ? b.url : undefined,
+    payload: b.type === "postback" ? b.payload : undefined,
+  }))
+  const element: any = { title: card.title, buttons }
+  if (card.subtitle) element.subtitle = card.subtitle
+  if (card.image_url?.startsWith("http")) element.image_url = card.image_url
+  return {
+    attachment: {
+      type: "template",
+      payload: { template_type: "generic", elements: [element] },
+    },
+  }
+}
+
+export async function sendTextDM(
+  token: string,
+  recipient: { id?: string; comment_id?: string },
+  text: string,
+): Promise<SendResult> {
+  return post("me/messages", token, { recipient, message: { text } })
+}
+
+export async function sendCardDM(
+  token: string,
+  recipient: { id?: string; comment_id?: string },
+  card: IGCard,
+): Promise<SendResult> {
+  return post("me/messages", token, { recipient, message: buildCardAttachment(card) })
+}
+
+export async function sendSenderAction(
+  token: string,
+  recipientId: string,
+  action: "typing_on" | "typing_off" | "mark_seen",
+): Promise<SendResult> {
+  return post("me/messages", token, { recipient: { id: recipientId }, sender_action: action })
+}
+
+export async function replyToComment(token: string, commentId: string, message: string): Promise<SendResult> {
+  return post(`${commentId}/replies`, token, { message })
+}
+
+export async function fetchProfile(token: string, igUserId: string): Promise<{ username?: string; name?: string } | null> {
+  try {
+    const res = await fetch(`${GRAPH}/${igUserId}?fields=username,name&access_token=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(5000) })
+    const json = await res.json()
+    if (!res.ok || json.error) return null
+    return json
+  } catch {
+    return null
+  }
+}
+
+export async function verifyFollowStatus(igScopedId: string, pageAccessToken: string): Promise<{ follows: boolean | null; error?: "auth" | "transient" }> {
+  try {
+    const url = `${GRAPH}/${igScopedId}?fields=is_user_follow_business&access_token=${pageAccessToken}`
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) return { follows: null, error: "auth" }
+      return { follows: null, error: "transient" }
+    }
+    const data = await response.json()
+    return { follows: data.is_user_follow_business === true }
+  } catch (error: any) {
+    return { follows: null, error: "transient" }
+  }
+}
+
+export function sleep(ms: number) {
+  return new Promise(r => setTimeout(r, Math.min(ms, 8000)))
+}

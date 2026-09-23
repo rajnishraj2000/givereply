@@ -1,0 +1,220 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { ArrowRight, Zap, MessageSquare, Users, BarChart3, Plus, Crown, Send, TrendingUp } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import { getDMUsagePercent, getPlanConfig } from "@/lib/plans"
+import { formatNumber } from "@/lib/utils"
+
+interface DashboardData {
+  user: any
+  workspaces: any[]
+  automationCount: number
+  activeAutomationCount: number
+  totalDMsSent: number
+  totalContacts: number
+  recentLogs: any[]
+  monthlyDMs: number
+}
+
+export default function DashboardPage() {
+  const [data, setData] = useState<DashboardData | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadDashboard()
+  }, [])
+
+  async function loadDashboard() {
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const { data: profile } = await supabase.from("users").select("*").eq("id", user.id).single()
+    const { data: workspaces } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
+    const { data: automations } = await supabase.from("automations").select("id, is_active").eq("user_id", user.id)
+    const { data: logs } = await supabase.from("message_logs").select("*").order("created_at", { ascending: false }).limit(5)
+    const { data: contacts } = await supabase.from("contacts").select("id", { count: "exact" })
+
+    const totalDMs = workspaces?.reduce((sum: number, w: any) => sum + (w.dm_count_month || 0), 0) || 0
+
+    setData({
+      user: profile || { plan: "free" },
+      workspaces: workspaces || [],
+      automationCount: automations?.length || 0,
+      activeAutomationCount: automations?.filter((a: any) => a.is_active).length || 0,
+      totalDMsSent: logs?.length || 0,
+      totalContacts: contacts?.length || 0,
+      recentLogs: logs || [],
+      monthlyDMs: totalDMs,
+    })
+    setLoading(false)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="size-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (!data) return null
+
+  const plan = getPlanConfig(data.user?.plan || "free")
+  const usagePercent = getDMUsagePercent(data.user?.plan || "free", data.monthlyDMs)
+
+  return (
+    <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10">
+      {/* Header */}
+      <header className="flex flex-col justify-between gap-5 border-b border-border pb-7 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            Welcome back{data.user?.name ? `, ${data.user.name}` : ""}
+          </p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Dashboard</h1>
+        </div>
+        <Link
+          href="/dashboard/automations/new"
+          className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-all glow-primary-hover"
+        >
+          <Plus className="size-4" /> New Automation
+        </Link>
+      </header>
+
+      {/* Metrics Grid */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-7">
+        {[
+          { label: "Automations", value: data.automationCount, sub: `${data.activeAutomationCount} active`, icon: Zap, color: "text-purple-400" },
+          { label: "DMs Sent (Month)", value: data.monthlyDMs, sub: plan.dmLimit > 0 ? `of ${formatNumber(plan.dmLimit)} limit` : "unlimited", icon: MessageSquare, color: "text-blue-400" },
+          { label: "Contacts", value: data.totalContacts, sub: "total collected", icon: Users, color: "text-green-400" },
+          { label: "Accounts", value: data.workspaces.length, sub: `of ${plan.maxAccounts} max`, icon: BarChart3, color: "text-orange-400" },
+        ].map(metric => (
+          <div key={metric.label} className="glass-card p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-medium text-muted-foreground">{metric.label}</span>
+              <metric.icon className={`size-4 ${metric.color}`} />
+            </div>
+            <p className="text-2xl font-bold tracking-tight">{formatNumber(metric.value)}</p>
+            <p className="text-xs text-muted-foreground mt-1">{metric.sub}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className="grid gap-6 mt-7 lg:grid-cols-[1.7fr_0.8fr]">
+        {/* Left: Recent Activity */}
+        <section className="glass-card overflow-hidden">
+          <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold">Recent Activity</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Latest DMs sent by your automations</p>
+            </div>
+            <Link href="/dashboard/logs" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+              View all <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+          <div className="divide-y divide-border">
+            {data.recentLogs.length > 0 ? data.recentLogs.map((log: any) => (
+              <div key={log.id} className="flex items-center gap-3 px-5 py-4 hover:bg-secondary/30 transition-colors">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                  <Send className="size-4 text-primary" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {log.trigger_text ? `"${log.trigger_text}"` : "DM Sent"}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{log.message_sent || "Automated message"}</p>
+                </div>
+                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                  log.status === "sent" ? "bg-green-500/10 text-green-500" :
+                  log.status === "failed" ? "bg-red-500/10 text-red-500" :
+                  "bg-yellow-500/10 text-yellow-500"
+                }`}>
+                  {log.status || "queued"}
+                </span>
+              </div>
+            )) : (
+              <div className="flex min-h-52 flex-col items-center justify-center px-6 text-center">
+                <span className="flex size-10 items-center justify-center rounded-lg bg-secondary">
+                  <MessageSquare className="size-4 text-muted-foreground" />
+                </span>
+                <h3 className="mt-4 text-sm font-medium">No activity yet</h3>
+                <p className="mt-1 text-xs text-muted-foreground">DMs sent by your automations will appear here.</p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right: Sidebar cards */}
+        <aside className="space-y-6">
+          {/* Plan Usage */}
+          <section className="glass-card p-5">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10">
+                <TrendingUp className="size-4 text-primary" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold">Plan Usage</h2>
+                <p className="text-[11px] text-muted-foreground">
+                  {plan.name === "free" ? "Free Plan" : "Pro Plan"} • {plan.dmLimit > 0 ? `${formatNumber(plan.dmLimit)} DMs/month` : "Unlimited DMs"}
+                </p>
+              </div>
+            </div>
+            {plan.dmLimit > 0 && (
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs">
+                  <span className="text-muted-foreground">{data.monthlyDMs} / {formatNumber(plan.dmLimit)} DMs used</span>
+                  <span className="font-medium">{usagePercent}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      usagePercent > 90 ? "bg-destructive" : usagePercent > 70 ? "bg-yellow-500" : "bg-primary"
+                    }`}
+                    style={{ width: `${usagePercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            {plan.dmLimit > 0 && usagePercent > 80 && (
+              <p className="mt-3 text-[11px] text-yellow-500">⚠️ You&apos;re running low on DMs. Consider upgrading to Pro for unlimited.</p>
+            )}
+          </section>
+
+          {/* Quick Actions */}
+          <section className="glass-card p-5">
+            <h2 className="text-sm font-semibold mb-4">Quick Actions</h2>
+            <div className="space-y-2">
+              <Link href="/dashboard/automations/new" className="flex items-center gap-3 h-10 px-3 rounded-lg text-sm hover:bg-secondary transition-colors">
+                <Zap className="size-4 text-primary" /> Create Automation
+              </Link>
+              <Link href="/dashboard/accounts" className="flex items-center gap-3 h-10 px-3 rounded-lg text-sm hover:bg-secondary transition-colors">
+                <BarChart3 className="size-4 text-blue-400" /> Connect Instagram
+              </Link>
+              <Link href="/dashboard/contacts" className="flex items-center gap-3 h-10 px-3 rounded-lg text-sm hover:bg-secondary transition-colors">
+                <Users className="size-4 text-green-400" /> View Contacts
+              </Link>
+            </div>
+          </section>
+
+          {/* Upgrade CTA */}
+          {data.user?.plan === "free" && (
+            <section className="rounded-xl bg-gradient-to-br from-primary to-pink-600 p-5 text-white">
+              <div className="flex items-center gap-2 mb-2">
+                <Crown className="size-4" />
+                <h2 className="text-sm font-semibold">Upgrade to Pro</h2>
+              </div>
+              <p className="text-xs leading-5 text-white/75 mb-4">
+                Get unlimited DMs, follower gates, follow-up messages, and remove branding.
+              </p>
+              <Link href="/dashboard/billing" className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                ₹299/month <ArrowRight className="size-3.5" />
+              </Link>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  )
+}

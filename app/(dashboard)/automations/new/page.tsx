@@ -1,0 +1,364 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import { ArrowLeft, Save, Loader2, Crown, Plus, Trash2, Clock, Send, Shield } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import { canUseFollowGate, canUseFollowUp } from "@/lib/plans"
+
+export default function NewAutomationPage() {
+  const router = useRouter()
+  const [saving, setSaving] = useState(false)
+  const [userPlan, setUserPlan] = useState("free")
+  const [workspaces, setWorkspaces] = useState<any[]>([])
+
+  // Form state
+  const [name, setName] = useState("")
+  const [workspaceId, setWorkspaceId] = useState("")
+  const [triggerSource, setTriggerSource] = useState("comment")
+  const [triggerType, setTriggerType] = useState("keyword")
+  const [keywords, setKeywords] = useState("")
+  const [responseMessage, setResponseMessage] = useState("")
+  const [includeLink, setIncludeLink] = useState(false)
+  const [linkUrl, setLinkUrl] = useState("")
+  const [requireFollow, setRequireFollow] = useState(false)
+  const [followUpSteps, setFollowUpSteps] = useState<Array<{ delay_minutes: number; message: string }>>([])
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  async function loadData() {
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).single()
+    setUserPlan(profile?.plan || "free")
+    const { data: ws } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
+    setWorkspaces(ws || [])
+    if (ws && ws.length > 0) setWorkspaceId(ws[0].id)
+  }
+
+  async function handleSave() {
+    if (!name || !workspaceId || !keywords || !responseMessage) return
+    setSaving(true)
+    try {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const keywordArray = keywords.split(",").map(k => k.trim()).filter(Boolean)
+
+      await supabase.from("automations").insert({
+        user_id: user.id,
+        workspace_id: workspaceId,
+        name,
+        trigger_source: triggerSource,
+        trigger_type: triggerType,
+        trigger_keywords: keywordArray,
+        response_message: responseMessage,
+        include_link: includeLink,
+        link_url: linkUrl || null,
+        require_follow: requireFollow && canUseFollowGate(userPlan),
+        follow_up_steps: canUseFollowUp(userPlan) ? followUpSteps : [],
+        is_active: true,
+      })
+
+      router.push("/dashboard/automations")
+    } catch (err) {
+      console.error("Failed to save automation:", err)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const addFollowUp = () => {
+    setFollowUpSteps(prev => [...prev, { delay_minutes: 60, message: "" }])
+  }
+
+  const removeFollowUp = (index: number) => {
+    setFollowUpSteps(prev => prev.filter((_, i) => i !== index))
+  }
+
+  const updateFollowUp = (index: number, field: string, value: any) => {
+    setFollowUpSteps(prev => prev.map((step, i) => i === index ? { ...step, [field]: value } : step))
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-5 py-7 sm:px-8">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-8">
+        <Link href="/dashboard/automations" className="size-9 flex items-center justify-center rounded-lg border border-border hover:bg-secondary transition-colors">
+          <ArrowLeft className="size-4" />
+        </Link>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">New Automation</h1>
+          <p className="text-sm text-muted-foreground">Set up a keyword trigger and automatic DM response</p>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-[1fr_300px] gap-8">
+        {/* Left: Form */}
+        <div className="space-y-8">
+          {/* Basic Info */}
+          <section className="glass-card p-6 space-y-5">
+            <h2 className="text-sm font-semibold flex items-center gap-2"><Send className="size-4 text-primary" /> Basic Info</h2>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Automation Name</label>
+              <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Free Guide Giveaway" className="w-full h-11 rounded-lg border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Instagram Account</label>
+              <select value={workspaceId} onChange={e => setWorkspaceId(e.target.value)} className="w-full h-11 rounded-lg border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                {workspaces.length === 0 && <option value="">No accounts connected</option>}
+                {workspaces.map(ws => (
+                  <option key={ws.id} value={ws.id}>@{ws.ig_username || ws.name}</option>
+                ))}
+              </select>
+              {workspaces.length === 0 && (
+                <Link href="/dashboard/accounts" className="text-xs text-primary hover:underline">Connect an Instagram account first →</Link>
+              )}
+            </div>
+          </section>
+
+          {/* Trigger Config */}
+          <section className="glass-card p-6 space-y-5">
+            <h2 className="text-sm font-semibold flex items-center gap-2"><Shield className="size-4 text-primary" /> Trigger</h2>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Trigger Source</label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { value: "comment", label: "Comment" },
+                  { value: "dm", label: "DM Keyword" },
+                  { value: "story", label: "Story Reply" },
+                ].map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setTriggerSource(opt.value)}
+                    className={`h-10 rounded-lg border text-sm font-medium transition-all ${
+                      triggerSource === opt.value ? "border-primary bg-primary/10 text-primary" : "border-input hover:bg-secondary"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Keywords</label>
+              <input value={keywords} onChange={e => setKeywords(e.target.value)} placeholder="LINK, link, Link (comma-separated)" className="w-full h-11 rounded-lg border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+              <p className="text-[11px] text-muted-foreground">Separate multiple keywords with commas. Case-insensitive matching.</p>
+            </div>
+          </section>
+
+          {/* Response Config */}
+          <section className="glass-card p-6 space-y-5">
+            <h2 className="text-sm font-semibold flex items-center gap-2"><Send className="size-4 text-primary" /> Response Message</h2>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">DM Message</label>
+              <textarea
+                value={responseMessage}
+                onChange={e => setResponseMessage(e.target.value)}
+                placeholder="Hey! 🎉 Thanks for your interest! Here's your free guide..."
+                rows={4}
+                className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setIncludeLink(!includeLink)}
+                className={`size-5 rounded border flex items-center justify-center transition-colors ${includeLink ? "bg-primary border-primary text-white" : "border-input"}`}
+              >
+                {includeLink && <span className="text-xs">✓</span>}
+              </button>
+              <label className="text-sm font-medium cursor-pointer" onClick={() => setIncludeLink(!includeLink)}>Include a link</label>
+            </div>
+            {includeLink && (
+              <input value={linkUrl} onChange={e => setLinkUrl(e.target.value)} placeholder="https://yourlink.com" className="w-full h-11 rounded-lg border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+            )}
+          </section>
+
+          {/* Follow Gate (Pro) */}
+          <section className="glass-card p-6 space-y-5 relative">
+            {!canUseFollowGate(userPlan) && (
+              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-[var(--radius)] flex items-center justify-center z-10">
+                <div className="text-center">
+                  <Crown className="size-6 text-primary mx-auto mb-2" />
+                  <p className="text-sm font-semibold">Pro Feature</p>
+                  <p className="text-xs text-muted-foreground mt-1">Upgrade to ₹299/mo to unlock follow gates</p>
+                  <Link href="/dashboard/billing" className="mt-3 inline-flex h-8 items-center px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Upgrade</Link>
+                </div>
+              </div>
+            )}
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <Shield className="size-4 text-primary" /> Follower Gate
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold text-primary ml-1">PRO</span>
+            </h2>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setRequireFollow(!requireFollow)}
+                className={`size-5 rounded border flex items-center justify-center transition-colors ${requireFollow ? "bg-primary border-primary text-white" : "border-input"}`}
+              >
+                {requireFollow && <span className="text-xs">✓</span>}
+              </button>
+              <div>
+                <label className="text-sm font-medium cursor-pointer" onClick={() => setRequireFollow(!requireFollow)}>Require follow before sending DM</label>
+                <p className="text-[11px] text-muted-foreground">Users must follow your account to receive the content. Grows your followers.</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Follow-Up Messages (Pro) */}
+          <section className="glass-card p-6 space-y-5 relative">
+            {!canUseFollowUp(userPlan) && (
+              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-[var(--radius)] flex items-center justify-center z-10">
+                <div className="text-center">
+                  <Crown className="size-6 text-primary mx-auto mb-2" />
+                  <p className="text-sm font-semibold">Pro Feature</p>
+                  <p className="text-xs text-muted-foreground mt-1">Upgrade to ₹299/mo to unlock follow-up messages</p>
+                  <Link href="/dashboard/billing" className="mt-3 inline-flex h-8 items-center px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Upgrade</Link>
+                </div>
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Clock className="size-4 text-primary" /> Follow-Up Messages
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold text-primary ml-1">PRO</span>
+              </h2>
+              <button onClick={addFollowUp} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border text-xs font-medium hover:bg-secondary transition-colors">
+                <Plus className="size-3" /> Add Step
+              </button>
+            </div>
+            {followUpSteps.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No follow-up messages. Add a step to send delayed messages after the initial DM.</p>
+            ) : (
+              <div className="space-y-4">
+                {followUpSteps.map((step, i) => (
+                  <div key={i} className="rounded-lg border border-border p-4 space-y-3 relative">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-muted-foreground">Step {i + 1}</span>
+                      <button onClick={() => removeFollowUp(i)} className="size-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10">
+                        <Trash2 className="size-3" />
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium flex items-center gap-1.5"><Clock className="size-3" /> Delay</label>
+                      <select
+                        value={step.delay_minutes}
+                        onChange={e => updateFollowUp(i, "delay_minutes", Number(e.target.value))}
+                        className="w-full h-9 rounded-lg border border-input bg-background px-3 text-xs"
+                      >
+                        <option value={30}>30 minutes</option>
+                        <option value={60}>1 hour</option>
+                        <option value={180}>3 hours</option>
+                        <option value={360}>6 hours</option>
+                        <option value={720}>12 hours</option>
+                        <option value={1440}>24 hours</option>
+                        <option value={2880}>48 hours</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium">Message</label>
+                      <textarea
+                        value={step.message}
+                        onChange={e => updateFollowUp(i, "message", e.target.value)}
+                        placeholder="Hey! Just checking in — did you get a chance to check out the guide?"
+                        rows={2}
+                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs resize-none"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right: Phone Preview */}
+        <div className="hidden lg:block">
+          <div className="sticky top-8">
+            <p className="text-xs font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Preview</p>
+            <div className="phone-mockup mx-auto">
+              <div className="phone-notch" />
+              <div className="p-4">
+                <div className="flex items-center gap-3 pb-3 border-b border-border">
+                  <div className="size-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500" />
+                  <div>
+                    <p className="text-xs font-semibold">{workspaces.find(w => w.id === workspaceId)?.ig_username || "your_brand"}</p>
+                    <p className="text-[10px] text-muted-foreground">Active now</p>
+                  </div>
+                </div>
+                <div className="mt-4 space-y-3">
+                  {/* User comment */}
+                  <div className="flex justify-end">
+                    <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary text-primary-foreground px-3.5 py-2.5 text-[11px]">
+                      💬 &ldquo;{keywords.split(",")[0]?.trim() || "LINK"}&rdquo;
+                    </div>
+                  </div>
+
+                  {/* Follow gate */}
+                  {requireFollow && (
+                    <div className="flex justify-start">
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-[11px]">
+                        <p className="font-medium mb-1">Before you lose me 🔒</p>
+                        <p className="text-muted-foreground text-[10px]">Follow to unlock this content!</p>
+                        <div className="mt-2 flex gap-1.5">
+                          <span className="rounded-md bg-primary/20 text-primary px-2 py-1 text-[9px] font-medium">Follow</span>
+                          <span className="rounded-md bg-primary/20 text-primary px-2 py-1 text-[9px] font-medium">I Followed ✅</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Bot response */}
+                  <div className="flex justify-start">
+                    <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary text-secondary-foreground px-3.5 py-2.5 text-[11px] leading-relaxed">
+                      {responseMessage || "Your automated message will appear here..."}
+                    </div>
+                  </div>
+
+                  {/* Link */}
+                  {includeLink && linkUrl && (
+                    <div className="flex justify-start">
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-[11px]">
+                        🔗 <span className="text-primary underline">{linkUrl}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Follow-up preview */}
+                  {followUpSteps.map((step, i) => (
+                    <div key={i} className="flex justify-start opacity-60">
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-[11px]">
+                        <p className="text-[9px] text-muted-foreground mb-1">⏰ {step.delay_minutes >= 60 ? `${step.delay_minutes / 60}h` : `${step.delay_minutes}m`} later</p>
+                        {step.message || "Follow-up message..."}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Save bar */}
+      <div className="fixed bottom-0 left-0 right-0 md:left-64 border-t border-border bg-background/95 backdrop-blur-sm px-6 py-4 z-40">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <p className="text-xs text-muted-foreground hidden sm:block">Fill in all required fields to save</p>
+          <div className="flex items-center gap-3 ml-auto">
+            <Link href="/dashboard/automations" className="h-10 px-4 rounded-lg border border-border flex items-center text-sm font-medium hover:bg-secondary transition-colors">Cancel</Link>
+            <button
+              onClick={handleSave}
+              disabled={saving || !name || !workspaceId || !keywords || !responseMessage}
+              className="h-10 px-5 rounded-lg bg-primary text-primary-foreground text-sm font-medium flex items-center gap-2 hover:bg-primary/90 disabled:opacity-50 transition-all glow-primary-hover"
+            >
+              {saving ? <Loader2 className="size-4 animate-spin" /> : <><Save className="size-4" /> Save Automation</>}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
