@@ -187,9 +187,12 @@ export default function SignupPage() {
             placeholder="John Doe"
             required
             autoComplete="name"
-            maxLength={100}
+            maxLength={20}
             className="w-full h-11 rounded-xl border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
           />
+          {name.length >= 20 && (
+            <p className="text-[11px] text-orange-500 font-medium">Maximum 20 characters allowed</p>
+          )}
         </div>
 
         {/* Email */}
