@@ -28,7 +28,7 @@ export async function POST() {
       body: JSON.stringify({
         amount: 29900, // ₹299 in paise
         currency: "INR",
-        receipt: `givereply_${user.id}_${Date.now()}`,
+        receipt: `rcpt_${Date.now()}_${user.id.substring(0, 8)}`,
         notes: {
           user_id: user.id,
           plan: "pro",

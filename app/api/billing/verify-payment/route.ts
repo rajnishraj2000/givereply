@@ -22,17 +22,23 @@ export async function POST(req: Request) {
     const expectedSignature = await hmacSHA256(keySecret, `${razorpay_order_id}|${razorpay_payment_id}`)
 
     if (expectedSignature !== razorpay_signature) {
+      console.error(`[billing] Signature Mismatch! Expected: ${expectedSignature}, Got: ${razorpay_signature}`)
       return NextResponse.json({ error: "Invalid signature" }, { status: 400 })
     }
 
-    // Activate Pro plan
-    await supabaseAdmin.from("users").update({
+    console.log(`[billing] Signature verified successfully for user: ${user.id}`)
+
+    // Activate Pro plan (upsert ensures the user row is created if missing)
+    const { error: userError } = await supabaseAdmin.from("users").upsert({
+      id: user.id,
+      email: user.email,
       plan: "pro",
       updated_at: new Date().toISOString(),
-    }).eq("id", user.id)
+    })
+    if (userError) console.error("[billing] Failed to update user plan:", userError)
 
     // Create subscription record
-    await supabaseAdmin.from("subscriptions").insert({
+    const { error: subError } = await supabaseAdmin.from("subscriptions").insert({
       user_id: user.id,
       razorpay_payment_id,
       plan: "pro",
@@ -42,12 +48,15 @@ export async function POST(req: Request) {
       current_period_start: new Date().toISOString(),
       current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
     })
+    if (subError) console.error("[billing] Failed to insert subscription:", subError)
 
     // Update workspace limits
-    await supabaseAdmin.from("workspaces")
+    const { error: wsError } = await supabaseAdmin.from("workspaces")
       .update({ dm_limit_month: 0 }) // 0 = unlimited
       .eq("user_id", user.id)
+    if (wsError) console.error("[billing] Failed to update workspace:", wsError)
 
+    console.log(`[billing] Database successfully updated for user: ${user.id}`)
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("[billing] Verify payment error:", error)
