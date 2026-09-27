@@ -388,9 +388,10 @@ export default function LandingPage() {
             <div>
               <h4 className="text-sm font-semibold mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-foreground transition-colors">Contact</a></li>
+                <li><Link href="/terms" className="hover:text-foreground transition-colors">Terms & Conditions</Link></li>
+                <li><Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
+                <li><Link href="/refunds" className="hover:text-foreground transition-colors">Refund Policy</Link></li>
+                <li><a href="mailto:support@givereply.com" className="hover:text-foreground transition-colors">Contact Us</a></li>
               </ul>
             </div>
           </div>

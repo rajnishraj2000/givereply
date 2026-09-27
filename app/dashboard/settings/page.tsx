@@ -30,11 +30,23 @@ export default function SettingsPage() {
 
   async function handleSave() {
     setSaving(true)
-    const supabase = createClient()
-    await supabase.from("users").update({ name, updated_at: new Date().toISOString() }).eq("id", user.id)
-    setSaving(false)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.from("users").update({ name, updated_at: new Date().toISOString() }).eq("id", user.id)
+      
+      if (error) {
+        console.error("Failed to update profile:", error)
+        alert(`Failed to save: ${error.message}`)
+      } else {
+        setSaved(true)
+        setTimeout(() => setSaved(false), 2000)
+      }
+    } catch (err) {
+      console.error("Unexpected error saving profile:", err)
+      alert("An unexpected error occurred.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   function copyWebhookUrl() {
