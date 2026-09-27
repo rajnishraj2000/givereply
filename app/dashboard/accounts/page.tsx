@@ -32,10 +32,7 @@ export default function AccountsPage() {
   }
 
   function connectInstagram() {
-    const appId = process.env.NEXT_PUBLIC_INSTAGRAM_APP_ID
-    const redirectUri = `${window.location.origin}/api/instagram/callback`
-    const scope = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments"
-    window.location.href = `https://www.instagram.com/oauth/authorize?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}&response_type=code`
+    window.location.href = '/api/instagram/connect'
   }
 
   const plan = getPlanConfig(userPlan)
