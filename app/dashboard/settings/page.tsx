@@ -11,10 +11,12 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false)
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [webhookUrl, setWebhookUrl] = useState("")
 
-  const webhookUrl = typeof window !== "undefined" ? `${window.location.origin}/api/instagram/webhook` : ""
-
-  useEffect(() => { loadUser() }, [])
+  useEffect(() => { 
+    loadUser() 
+    setWebhookUrl(`${window.location.origin}/api/instagram/webhook`)
+  }, [])
 
   async function loadUser() {
     const supabase = createClient()
@@ -43,7 +45,8 @@ export default function SettingsPage() {
 
   async function handleDeleteAccount() {
     if (!confirm("Are you sure you want to delete your account? This action cannot be undone. All your data, automations, and contacts will be permanently deleted.")) return
-    if (!confirm("This is your last chance. Type DELETE below to confirm.")) return
+    const confirmationText = prompt("This is your last chance. Type DELETE below to confirm.")
+    if (confirmationText !== "DELETE") return
     const supabase = createClient()
     await supabase.from("users").delete().eq("id", user.id)
     await supabase.auth.signOut()
@@ -95,11 +98,11 @@ export default function SettingsPage() {
           <p className="text-xs text-muted-foreground leading-relaxed">
             Copy this URL and paste it into your Meta App Dashboard under Webhooks → Instagram → Callback URL.
           </p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 h-11 rounded-lg border border-input bg-secondary/50 px-4 flex items-center text-xs font-mono truncate">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="flex-1 h-11 rounded-lg border border-input bg-secondary/50 px-4 flex items-center text-xs font-mono overflow-x-auto whitespace-nowrap scrollbar-hide">
               {webhookUrl}
-            </code>
-            <button onClick={copyWebhookUrl} className="h-11 px-4 rounded-lg border border-border flex items-center gap-2 text-sm font-medium hover:bg-secondary transition-colors shrink-0">
+            </div>
+            <button onClick={copyWebhookUrl} className="h-11 px-4 rounded-lg border border-border flex items-center justify-center gap-2 text-sm font-medium hover:bg-secondary transition-colors shrink-0">
               {copied ? <><Check className="size-4 text-green-500" /> Copied</> : <><Copy className="size-4" /> Copy</>}
             </button>
           </div>
