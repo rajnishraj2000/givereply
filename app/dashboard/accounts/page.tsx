@@ -34,8 +34,8 @@ export default function AccountsPage() {
   function connectInstagram() {
     const appId = process.env.NEXT_PUBLIC_INSTAGRAM_APP_ID
     const redirectUri = `${window.location.origin}/api/instagram/callback`
-    const scope = "instagram_basic,instagram_manage_messages,instagram_manage_comments,pages_show_list,pages_manage_metadata"
-    window.location.href = `https://www.facebook.com/v24.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}&response_type=code`
+    const scope = "instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments"
+    window.location.href = `https://www.instagram.com/oauth/authorize?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}&response_type=code`
   }
 
   const plan = getPlanConfig(userPlan)
@@ -121,9 +121,8 @@ export default function AccountsPage() {
         <h2 className="text-sm font-semibold mb-4">📋 Setup Guide</h2>
         <div className="space-y-3 text-sm text-muted-foreground">
           <p>1. Ensure you have an <strong className="text-foreground">Instagram Business or Creator</strong> account.</p>
-          <p>2. Your Instagram must be connected to a <strong className="text-foreground">Facebook Page</strong>.</p>
-          <p>3. Click &quot;Connect Instagram Account&quot; to authorize via Meta OAuth.</p>
-          <p>4. Configure your webhook URL in the <Link href="/dashboard/settings" className="text-primary hover:underline">Settings page</Link>.</p>
+          <p>2. Click &quot;Connect Instagram Account&quot; to authorize directly via Instagram.</p>
+          <p>3. Configure your webhook URL in the <Link href="/dashboard/settings" className="text-primary hover:underline">Settings page</Link>.</p>
         </div>
       </div>
     </div>

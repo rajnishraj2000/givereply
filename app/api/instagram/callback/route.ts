@@ -18,46 +18,46 @@ export async function GET(request: NextRequest) {
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/instagram/callback`
 
     // 1. Exchange code for short-lived token
-    const tokenRes = await fetch(`https://graph.facebook.com/v24.0/oauth/access_token?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${appSecret}&code=${code}`)
+    const tokenParams = new URLSearchParams()
+    tokenParams.append("client_id", appId)
+    tokenParams.append("client_secret", appSecret)
+    tokenParams.append("grant_type", "authorization_code")
+    tokenParams.append("redirect_uri", redirectUri)
+    tokenParams.append("code", code)
+
+    const tokenRes = await fetch("https://api.instagram.com/oauth/access_token", {
+      method: "POST",
+      body: tokenParams,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    })
     const tokenData = await tokenRes.json()
 
-    if (tokenData.error) {
-      console.error("[ig-callback] Token exchange error:", tokenData.error)
+    if (tokenData.error_message || !tokenData.access_token) {
+      console.error("[ig-callback] Token exchange error:", tokenData)
       return NextResponse.redirect(new URL("/dashboard/accounts?error=token_failed", request.url))
     }
 
     const shortToken = tokenData.access_token
+    const igUserId = tokenData.user_id
 
     // 2. Exchange for long-lived token
-    const longTokenRes = await fetch(`https://graph.facebook.com/v24.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${appSecret}&fb_exchange_token=${shortToken}`)
+    const longTokenRes = await fetch(`https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${appSecret}&access_token=${shortToken}`)
     const longTokenData = await longTokenRes.json()
     const longToken = longTokenData.access_token || shortToken
+    const expiresIn = longTokenData.expires_in || 5184000 // default 60 days
 
-    // 3. Get Facebook Pages
-    const pagesRes = await fetch(`https://graph.facebook.com/v24.0/me/accounts?access_token=${longToken}`)
-    const pagesData = await pagesRes.json()
-    const page = pagesData.data?.[0]
-
-    if (!page) {
-      return NextResponse.redirect(new URL("/dashboard/accounts?error=no_page", request.url))
-    }
-
-    // 4. Get Instagram Business Account linked to the page
-    const igRes = await fetch(`https://graph.facebook.com/v24.0/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`)
-    const igData = await igRes.json()
-    const igAccountId = igData.instagram_business_account?.id
-
-    if (!igAccountId) {
-      return NextResponse.redirect(new URL("/dashboard/accounts?error=no_ig_account", request.url))
-    }
-
-    // 5. Get IG username
-    const profileRes = await fetch(`https://graph.instagram.com/v24.0/${igAccountId}?fields=username,name,profile_picture_url&access_token=${page.access_token}`)
+    // 3. Get IG username and profile info
+    const profileRes = await fetch(`https://graph.instagram.com/v24.0/${igUserId}?fields=id,username,name,profile_picture_url&access_token=${longToken}`)
     const profileData = await profileRes.json()
 
-    // 6. Get current user from cookie/session
+    if (!profileData.id) {
+       return NextResponse.redirect(new URL("/dashboard/accounts?error=no_ig_account", request.url))
+    }
+
+    // 4. Get current user from cookie/session
     // We need to identify which user initiated this OAuth flow
-    // Using a simple approach: get the most recently active user
     const { createServerClient } = await import("@supabase/ssr")
     const { cookies } = await import("next/headers")
     const cookieStore = await cookies()
@@ -79,26 +79,19 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/login", request.url))
     }
 
-    // 7. Upsert workspace
+    // 5. Upsert workspace
     await supabaseAdmin.from("workspaces").upsert({
       user_id: user.id,
       name: profileData.name || profileData.username || "Instagram Account",
-      ig_user_id: igAccountId,
+      ig_user_id: profileData.id,
       ig_username: profileData.username,
-      ig_access_token: page.access_token,
+      ig_access_token: longToken,
       ig_profile_pic: profileData.profile_picture_url,
-      fb_page_id: page.id,
-      fb_page_token: page.access_token,
+      fb_page_id: null,
+      fb_page_token: null,
       is_active: true,
-      ig_token_expires_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(), // ~60 days
+      ig_token_expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
     }, { onConflict: "ig_user_id" })
-
-    // Subscribe to webhooks for this page
-    try {
-      await fetch(`https://graph.facebook.com/v24.0/${page.id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks&access_token=${page.access_token}`, { method: "POST" })
-    } catch (e) {
-      console.warn("[ig-callback] Webhook subscription failed:", e)
-    }
 
     return NextResponse.redirect(new URL("/dashboard/accounts?success=connected", request.url))
   } catch (error) {
