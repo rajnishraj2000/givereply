@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
+import { supabaseAdmin } from "@/lib/supabase/admin"
+
+export const runtime = 'edge'
 
 // This route handles the OAuth callback from Google (and any other provider)
 export async function GET(request: Request) {
@@ -37,11 +40,6 @@ export async function GET(request: Request) {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
         // Upsert user profile so that the public.users row always exists
-        const { createClient } = await import("@supabase/supabase-js")
-        const supabaseAdmin = createClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          process.env.SUPABASE_SERVICE_ROLE_KEY!,
-        )
         await supabaseAdmin.from("users").upsert({
           id: user.id,
           email: user.email,
