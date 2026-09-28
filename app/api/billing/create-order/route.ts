@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { toBase64 } from "@/lib/edge-crypto"
+import { PLANS } from "@/lib/plans"
 
 export const runtime = 'edge'
 
@@ -11,12 +12,34 @@ export async function POST() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
+    // --- FIX #7: Prevent already-Pro users from creating duplicate orders ---
+    const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).single()
+    if (profile?.plan === "pro") {
+      // Check if they have an active subscription that hasn't expired
+      const { data: activeSub } = await supabase
+        .from("subscriptions")
+        .select("id, current_period_end")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .single()
+
+      if (activeSub && new Date(activeSub.current_period_end) > new Date()) {
+        return NextResponse.json(
+          { error: "You already have an active Pro subscription" },
+          { status: 409 }
+        )
+      }
+    }
+
     const keyId = process.env.RAZORPAY_KEY_ID
     const keySecret = process.env.RAZORPAY_KEY_SECRET
 
     if (!keyId || !keySecret) {
       return NextResponse.json({ error: "Razorpay not configured" }, { status: 500 })
     }
+
+    // Use plan price from single source of truth
+    const amountPaise = PLANS.pro.price * 100
 
     // Create order via Razorpay API
     const orderRes = await fetch("https://api.razorpay.com/v1/orders", {
@@ -26,7 +49,7 @@ export async function POST() {
         Authorization: "Basic " + toBase64(`${keyId}:${keySecret}`),
       },
       body: JSON.stringify({
-        amount: 29900, // ₹299 in paise
+        amount: amountPaise,
         currency: "INR",
         receipt: `rcpt_${Date.now()}_${user.id.substring(0, 8)}`,
         notes: {

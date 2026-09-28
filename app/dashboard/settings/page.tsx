@@ -29,10 +29,24 @@ export default function SettingsPage() {
   }
 
   async function handleSave() {
+    const trimmedName = name.trim()
+    if (trimmedName.length < 2) {
+      alert("Name must be at least 2 characters")
+      return
+    }
+    if (trimmedName.length > 50) {
+      alert("Name must be less than 50 characters")
+      return
+    }
+    if (!/^[a-zA-Z\s.'-]+$/.test(trimmedName)) {
+      alert("Name can only contain letters, spaces, dots, hyphens, and apostrophes")
+      return
+    }
+
     setSaving(true)
     try {
       const supabase = createClient()
-      const { error } = await supabase.from("users").update({ name, updated_at: new Date().toISOString() }).eq("id", user.id)
+      const { error } = await supabase.from("users").update({ name: trimmedName, updated_at: new Date().toISOString() }).eq("id", user.id)
       
       if (error) {
         console.error("Failed to update profile:", error)
@@ -59,10 +73,23 @@ export default function SettingsPage() {
     if (!confirm("Are you sure you want to delete your account? This action cannot be undone. All your data, automations, and contacts will be permanently deleted.")) return
     const confirmationText = prompt("This is your last chance. Type DELETE below to confirm.")
     if (confirmationText !== "DELETE") return
-    const supabase = createClient()
-    await supabase.from("users").delete().eq("id", user.id)
-    await supabase.auth.signOut()
-    window.location.href = "/"
+    
+    try {
+      const res = await fetch("/api/auth/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: "DELETE" })
+      })
+      
+      const data = await res.json()
+      if (data.error) throw new Error(data.error)
+      
+      const supabase = createClient()
+      await supabase.auth.signOut()
+      window.location.href = "/"
+    } catch (err: any) {
+      alert(err.message || "Failed to delete account")
+    }
   }
 
   if (loading) {

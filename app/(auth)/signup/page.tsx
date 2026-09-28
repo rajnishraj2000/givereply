@@ -102,15 +102,8 @@ export default function SignupPage() {
       })
       if (authError) throw authError
 
-      // Create user profile in public.users
-      if (data.user) {
-        await supabase.from("users").upsert({
-          id: data.user.id,
-          email: email.trim().toLowerCase(),
-          name: trimmedName,
-          plan: "free",
-        })
-      }
+      // User profile is created server-side in /api/auth/callback
+      // to prevent client-side tampering with plan or other fields
 
       router.push("/dashboard")
     } catch (err: any) {

@@ -20,6 +20,21 @@ export async function hmacSHA256(key: string, message: string): Promise<string> 
     .join("")
 }
 
+// Timing-safe string comparison to prevent timing side-channel attacks
+// on HMAC signature verification. Plain === leaks which byte position
+// differs first, allowing incremental signature forgery.
+export function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  const encoder = new TextEncoder()
+  const aBuf = encoder.encode(a)
+  const bBuf = encoder.encode(b)
+  let result = 0
+  for (let i = 0; i < aBuf.length; i++) {
+    result |= aBuf[i] ^ bBuf[i]
+  }
+  return result === 0
+}
+
 // Edge-compatible Base64 encoding (replaces Buffer.from().toString("base64"))
 export function toBase64(str: string): string {
   return btoa(str)

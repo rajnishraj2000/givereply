@@ -22,7 +22,16 @@ function LoginForm() {
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [error, setError] = useState(searchParams.get("error") === "auth_callback_failed" ? "Authentication failed. Please try again." : "")
+  // Safe mapping of query param errors to user-friendly messages
+  const getErrorMessage = (errCode: string | null) => {
+    if (!errCode) return ""
+    switch (errCode) {
+      case "auth_callback_failed": return "Authentication failed. Please try again."
+      case "oauth_failed": return "Social login failed. Please try again."
+      default: return "An error occurred during login. Please try again."
+    }
+  }
+  const [error, setError] = useState(getErrorMessage(searchParams.get("error")))
   const [resetSent, setResetSent] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
   const [showForgot, setShowForgot] = useState(false)
