@@ -58,6 +58,8 @@ export default function BillingPage() {
           const verifyData = await verifyRes.json()
           if (verifyData.success) {
             window.location.reload()
+          } else {
+            alert(verifyData.error || "Payment verification failed.")
           }
         },
         prefill: { email: user?.email, name: user?.name },
@@ -67,20 +69,38 @@ export default function BillingPage() {
       // @ts-ignore - Razorpay loaded via script
       if (typeof window !== "undefined" && (window as any).Razorpay) {
         const rzp = new (window as any).Razorpay(options)
+        rzp.on('payment.failed', function (response: any){
+          alert("Payment failed: " + response.error.description);
+        });
         rzp.open()
+        setUpgrading(false)
       } else {
         // Load Razorpay script dynamically
         const script = document.createElement("script")
         script.src = "https://checkout.razorpay.com/v1/checkout.js"
         script.onload = () => {
-          const rzp = new (window as any).Razorpay(options)
-          rzp.open()
+          try {
+            const rzp = new (window as any).Razorpay(options)
+            rzp.on('payment.failed', function (response: any){
+              alert("Payment failed: " + response.error.description);
+            });
+            rzp.open()
+          } catch (e: any) {
+            console.error("Razorpay init error:", e)
+            alert("Failed to initialize payment gateway.")
+          } finally {
+            setUpgrading(false)
+          }
+        }
+        script.onerror = () => {
+          alert("Failed to load payment gateway. Please disable your adblocker and try again.")
+          setUpgrading(false)
         }
         document.body.appendChild(script)
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Upgrade failed:", err)
-    } finally {
+      alert(err.message || "Upgrade failed. Please try again.")
       setUpgrading(false)
     }
   }
