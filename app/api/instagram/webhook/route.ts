@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ error: "Invalid token" }, { status: 403 })
 }
 
-// POST: Receive webhook events from Instagram, forward to QStash
+// POST: Receive webhook events from Instagram, forward to QStash or process directly
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.text()
@@ -39,29 +39,41 @@ export async function POST(request: NextRequest) {
     }
 
     const body = JSON.parse(rawBody)
+
+    // Always log the event to Supabase webhook_events first
+    const { supabaseAdmin } = await import("@/lib/supabase/admin")
+    await supabaseAdmin.from("webhook_events").insert({
+      event_type: body.object || "instagram",
+      payload: body,
+      processed: false,
+    })
+
     if (!body.entry) return NextResponse.json({ ok: true })
 
+    const hasQstash = process.env.QSTASH_TOKEN && process.env.QSTASH_TOKEN !== "xxx"
+
     // If QStash is configured, forward asynchronously for rate-safe processing
-    if (process.env.QSTASH_TOKEN) {
-      const { Client } = await import("@upstash/qstash")
-      const qstash = new Client({ token: process.env.QSTASH_TOKEN })
-      await qstash.publishJSON({
-        url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/process-webhook`,
-        body,
-      })
-    } else {
-      // Direct processing (for development without QStash)
-      console.log("[webhook] QStash not configured, logging event")
-      // Import admin client dynamically to avoid edge runtime issues
-      const { supabaseAdmin } = await import("@/lib/supabase/admin")
-      await supabaseAdmin.from("webhook_events").insert({
-        event_type: body.object || "instagram",
-        payload: body,
-        processed: false,
-      })
+    if (hasQstash) {
+      try {
+        const { Client } = await import("@upstash/qstash")
+        const qstash = new Client({ token: process.env.QSTASH_TOKEN! })
+        await qstash.publishJSON({
+          url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/process-webhook`,
+          body,
+        })
+        return NextResponse.json({ success: true, queued: true }, { status: 200 })
+      } catch (qstashErr) {
+        console.warn("[webhook] QStash enqueue failed, falling back to direct processing:", qstashErr)
+      }
     }
 
-    return NextResponse.json({ success: true }, { status: 200 })
+    // Direct processing (when QStash is not configured or in development)
+    console.log("[webhook] Processing event directly...")
+    const { processInstagramWebhook } = await import("@/lib/webhook-processor")
+    await processInstagramWebhook(body)
+    await supabaseAdmin.from("webhook_events").update({ processed: true }).eq("payload->>object", "instagram")
+
+    return NextResponse.json({ success: true, direct: true }, { status: 200 })
   } catch (error) {
     console.error("[webhook] Error:", error)
     return NextResponse.json({ success: true }, { status: 200 }) // Always return 200 to Meta

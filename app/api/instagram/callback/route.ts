@@ -108,6 +108,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL(`/dashboard/accounts?error=db_error&detail=${encodeURIComponent(upsertError.message)}`, request.url))
     }
 
+    // 6. Subscribe app to receive Instagram Webhooks for this account
+    console.log("[ig-callback] Step 6: Subscribing app to Instagram Webhooks for account:", profileData.id)
+    try {
+      const { subscribeAppToInstagram } = await import("@/lib/instagram-api")
+      const subResult = await subscribeAppToInstagram(longToken, profileData.id)
+      console.log("[ig-callback] Webhook subscription result:", JSON.stringify(subResult))
+    } catch (subErr) {
+      console.warn("[ig-callback] Non-fatal: Webhook subscription failed during callback:", subErr)
+    }
+
     console.log("[ig-callback] ✅ Success! Workspace upserted for @" + profileData.username)
     return NextResponse.redirect(new URL("/dashboard/accounts?success=connected", request.url))
   } catch (error: any) {

@@ -50,7 +50,7 @@ export default function NewAutomationPage() {
 
       const keywordArray = keywords.split(",").map(k => k.trim()).filter(Boolean)
 
-      await supabase.from("automations").insert({
+      const { error: insertError } = await supabase.from("automations").insert({
         user_id: user.id,
         workspace_id: workspaceId,
         name,
@@ -65,9 +65,16 @@ export default function NewAutomationPage() {
         is_active: true,
       })
 
+      if (insertError) {
+        console.error("Failed to save automation:", insertError)
+        alert(`Error saving automation: ${insertError.message}`)
+        return
+      }
+
       router.push("/dashboard/automations")
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to save automation:", err)
+      alert(`Error saving automation: ${err?.message || "Unknown error"}`)
     } finally {
       setSaving(false)
     }

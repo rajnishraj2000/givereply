@@ -48,5 +48,16 @@ export async function checkRateLimit(
  * Check if a workspace can send a DM (1 per 3 seconds per workspace)
  */
 export async function canSendDMNow(workspaceId: string): Promise<boolean> {
-  return checkRateLimit(workspaceId, 1, 3000) // 1 DM per 3 seconds
+  const url = process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN
+  if (!url || !token || url.includes("xxx") || token === "xxx") {
+    // Redis not configured — allow in development/fallback mode
+    return true
+  }
+  try {
+    return await checkRateLimit(workspaceId, 1, 3000) // 1 DM per 3 seconds
+  } catch (err) {
+    console.warn("[rate-limit] Redis error, allowing DM fallback:", err)
+    return true
+  }
 }

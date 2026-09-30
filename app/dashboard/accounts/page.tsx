@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Instagram, Plus, Trash2, CheckCircle2, XCircle, Crown, ExternalLink, AlertCircle } from "lucide-react"
+import { Instagram, Plus, Trash2, CheckCircle2, XCircle, Crown, ExternalLink, AlertCircle, RefreshCw, Loader2, Zap } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { canAddAccount, getPlanConfig } from "@/lib/plans"
 import Link from "next/link"
@@ -11,6 +11,7 @@ export default function AccountsPage() {
   const [workspaces, setWorkspaces] = useState<any[]>([])
   const [userPlan, setUserPlan] = useState("free")
   const [loading, setLoading] = useState(true)
+  const [syncing, setSyncing] = useState(false)
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const searchParams = useSearchParams()
 
@@ -21,7 +22,7 @@ export default function AccountsPage() {
     const detail = searchParams.get("detail")
 
     if (success === "connected") {
-      setStatusMessage({ type: "success", text: "✅ Instagram account connected successfully!" })
+      setStatusMessage({ type: "success", text: "✅ Instagram account connected and webhooks subscribed successfully!" })
       // Clean URL without reloading
       window.history.replaceState({}, "", "/dashboard/accounts")
     } else if (error) {
@@ -31,6 +32,23 @@ export default function AccountsPage() {
 
     loadData()
   }, [searchParams])
+
+  async function handleSyncWebhooks() {
+    setSyncing(true)
+    try {
+      const res = await fetch("/api/instagram/subscribe", { method: "POST" })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setStatusMessage({ type: "success", text: "✅ Webhooks synced with Meta! Events for comments and messages are registered." })
+      } else {
+        setStatusMessage({ type: "error", text: `❌ Webhook sync failed: ${data.error || JSON.stringify(data)}` })
+      }
+    } catch (e: any) {
+      setStatusMessage({ type: "error", text: `❌ Failed to sync webhooks: ${e.message}` })
+    } finally {
+      setSyncing(false)
+    }
+  }
 
   async function loadData() {
     const supabase = createClient()
@@ -119,6 +137,21 @@ export default function AccountsPage() {
                 <p className="text-muted-foreground">IG User ID</p>
                 <p className="font-mono mt-0.5 truncate">{ws.ig_user_id}</p>
               </div>
+            </div>
+
+            {/* Webhook Sync Button */}
+            <div className="mt-3 pt-3 border-t border-border/60 flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <Zap className="size-3 text-primary" /> Webhook: comments, messages
+              </span>
+              <button
+                onClick={handleSyncWebhooks}
+                disabled={syncing}
+                className="text-xs px-2.5 py-1 rounded bg-secondary hover:bg-secondary/80 text-foreground transition-colors flex items-center gap-1 font-medium disabled:opacity-50"
+              >
+                {syncing ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+                Sync Webhooks
+              </button>
             </div>
           </div>
         ))}

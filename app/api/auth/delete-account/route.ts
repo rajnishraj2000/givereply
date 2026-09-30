@@ -28,24 +28,26 @@ export async function POST(req: Request) {
 
     console.log(`[account-delete] Starting deletion for user: ${userId}`)
 
+    // Fetch user workspace IDs for cascading deletes
+    const { data: userWorkspaces } = await supabaseAdmin.from("workspaces").select("id").eq("user_id", userId)
+    const wsIds = (userWorkspaces || []).map(w => w.id)
+
     // Delete in order of foreign key dependencies:
     // 1. Message logs (depends on automations, contacts, workspaces)
-    const { error: logsErr } = await supabaseAdmin
-      .from("message_logs")
-      .delete()
-      .in("workspace_id",
-        supabaseAdmin.from("workspaces").select("id").eq("user_id", userId)
-      )
-    if (logsErr) console.error("[account-delete] Failed to delete message_logs:", logsErr)
+    if (wsIds.length > 0) {
+      const { error: logsErr } = await supabaseAdmin
+        .from("message_logs")
+        .delete()
+        .in("workspace_id", wsIds)
+      if (logsErr) console.error("[account-delete] Failed to delete message_logs:", logsErr)
 
-    // 2. Contacts (depends on workspaces)
-    const { error: contactsErr } = await supabaseAdmin
-      .from("contacts")
-      .delete()
-      .in("workspace_id",
-        supabaseAdmin.from("workspaces").select("id").eq("user_id", userId)
-      )
-    if (contactsErr) console.error("[account-delete] Failed to delete contacts:", contactsErr)
+      // 2. Contacts (depends on workspaces)
+      const { error: contactsErr } = await supabaseAdmin
+        .from("contacts")
+        .delete()
+        .in("workspace_id", wsIds)
+      if (contactsErr) console.error("[account-delete] Failed to delete contacts:", contactsErr)
+    }
 
     // 3. Automations (depends on workspaces, users)
     const { error: automationsErr } = await supabaseAdmin

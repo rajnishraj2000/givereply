@@ -131,3 +131,31 @@ export async function verifyFollowStatus(igScopedId: string, pageAccessToken: st
 export function sleep(ms: number) {
   return new Promise(r => setTimeout(r, Math.min(ms, 8000)))
 }
+
+export async function subscribeAppToInstagram(token: string, igUserId: string): Promise<SendResult> {
+  try {
+    const url = `${GRAPH}/${igUserId}/subscribed_apps?subscribed_fields=comments,messages&access_token=${encodeURIComponent(token)}`
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    })
+    const json = await res.json()
+    console.log(`[ig-api] subscribeAppToInstagram for ${igUserId}:`, JSON.stringify(json))
+    if (!res.ok || json.error) {
+      return { ok: false, error: json.error || `HTTP ${res.status}` }
+    }
+    return { ok: true, id: json.success ? "subscribed" : undefined }
+  } catch (e) {
+    console.error(`[ig-api] subscribeAppToInstagram error:`, e)
+    return { ok: false, error: e }
+  }
+}
+
+export async function getSubscribedApps(token: string, igUserId: string): Promise<any> {
+  try {
+    const res = await fetch(`${GRAPH}/${igUserId}/subscribed_apps?access_token=${encodeURIComponent(token)}`)
+    return await res.json()
+  } catch (e) {
+    return null
+  }
+}

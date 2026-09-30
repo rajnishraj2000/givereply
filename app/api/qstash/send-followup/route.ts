@@ -36,12 +36,16 @@ export async function POST(req: Request) {
 
       // Update DM count
       if (result.ok) {
-        await supabaseAdmin.rpc("increment_dm_count", { workspace_uuid: workspace_id }).catch(() => {
+        try {
+          const { error: rpcError } = await supabaseAdmin.rpc("increment_dm_count", { workspace_uuid: workspace_id })
+          if (rpcError) throw rpcError
+        } catch {
           // Fallback: direct update
-          supabaseAdmin.from("workspaces").select("dm_count_month").eq("id", workspace_id).single().then(({ data }) => {
-            if (data) supabaseAdmin.from("workspaces").update({ dm_count_month: (data.dm_count_month || 0) + 1 }).eq("id", workspace_id)
-          })
-        })
+          const { data } = await supabaseAdmin.from("workspaces").select("dm_count_month").eq("id", workspace_id).single()
+          if (data) {
+            await supabaseAdmin.from("workspaces").update({ dm_count_month: (data.dm_count_month || 0) + 1 }).eq("id", workspace_id)
+          }
+        }
       }
     }
 

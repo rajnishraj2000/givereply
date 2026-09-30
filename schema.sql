@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS public.workspaces (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID REFERENCES public.users(id) ON DELETE CASCADE,
     name            VARCHAR(255) NOT NULL,
-    ig_user_id      VARCHAR(255) NOT NULL,
+    ig_user_id      VARCHAR(255) NOT NULL UNIQUE,
     ig_username     VARCHAR(255),
     ig_access_token TEXT NOT NULL,
     ig_token_expires_at TIMESTAMPTZ,
