@@ -71,17 +71,26 @@ export async function processInstagramWebhook(body: any) {
         const commentText = change.value.text.toLowerCase().trim()
         const commentId = change.value.id
         const senderId = change.value.from?.id
+        const mediaId = change.value.media?.id
 
         if (!senderId || senderId === webhookId) continue
 
         // Find matching automation
         const commentAutomations = automations.filter(a => a.trigger_source === "comment")
-        const match = commentAutomations.find(a =>
-          a.trigger_keywords && keywordMatches(a.trigger_keywords, commentText)
-        )
+        const match = commentAutomations.find(a => {
+          // If automation is restricted to specific posts, check media ID
+          if (a.trigger_post_ids && Array.isArray(a.trigger_post_ids) && a.trigger_post_ids.length > 0) {
+            if (!mediaId || !a.trigger_post_ids.includes(mediaId)) return false
+          }
+
+          // If trigger_type is "any", matches ANY comment!
+          if (a.trigger_type === "any") return true
+
+          return a.trigger_keywords && keywordMatches(a.trigger_keywords, commentText)
+        })
 
         if (!match) {
-          console.log(`[processor] No matching keyword for comment: "${commentText}"`)
+          console.log(`[processor] No matching automation for comment: "${commentText}"`)
           continue
         }
 
@@ -187,9 +196,10 @@ export async function processInstagramWebhook(body: any) {
 
         // Find matching DM automation
         const dmAutomations = automations.filter(a => a.trigger_source === "dm")
-        const match = dmAutomations.find(a =>
-          a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
-        )
+        const match = dmAutomations.find(a => {
+          if (a.trigger_type === "any") return true
+          return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
+        })
 
         if (!match) continue
 

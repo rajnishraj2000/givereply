@@ -84,13 +84,26 @@ export default function AutomationsPage() {
                 </button>
               </div>
 
-              {/* Keywords */}
+              {/* Keywords / Trigger Condition */}
               <div className="flex flex-wrap gap-1.5 mb-4">
-                {(automation.trigger_keywords || []).slice(0, 3).map((kw: string) => (
-                  <span key={kw} className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium">{kw}</span>
-                ))}
-                {(automation.trigger_keywords?.length || 0) > 3 && (
-                  <span className="text-[10px] text-muted-foreground">+{automation.trigger_keywords.length - 3} more</span>
+                {automation.trigger_type === "any" ? (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 border border-primary/20 text-primary px-2 py-0.5 text-[10px] font-semibold">
+                    <Zap className="size-2.5" /> Any comment
+                  </span>
+                ) : (
+                  <>
+                    {(automation.trigger_keywords || []).slice(0, 3).map((kw: string) => (
+                      <span key={kw} className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium">{kw}</span>
+                    ))}
+                    {(automation.trigger_keywords?.length || 0) > 3 && (
+                      <span className="text-[10px] text-muted-foreground">+{automation.trigger_keywords.length - 3} more</span>
+                    )}
+                  </>
+                )}
+                {automation.trigger_post_ids && automation.trigger_post_ids.length > 0 && (
+                  <span className="inline-flex items-center rounded-md bg-secondary text-muted-foreground px-2 py-0.5 text-[10px] font-medium">
+                    🎯 Specific Post
+                  </span>
                 )}
               </div>
 

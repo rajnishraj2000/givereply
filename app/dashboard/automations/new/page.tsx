@@ -18,6 +18,10 @@ export default function NewAutomationPage() {
   const [workspaceId, setWorkspaceId] = useState("")
   const [triggerSource, setTriggerSource] = useState("comment")
   const [triggerType, setTriggerType] = useState("keyword")
+  const [targetPostType, setTargetPostType] = useState<"all" | "specific">("all")
+  const [selectedPostId, setSelectedPostId] = useState("")
+  const [posts, setPosts] = useState<any[]>([])
+  const [loadingPosts, setLoadingPosts] = useState(false)
   const [keywords, setKeywords] = useState("")
   const [responseMessage, setResponseMessage] = useState("")
   const [includeLink, setIncludeLink] = useState(false)
@@ -28,6 +32,29 @@ export default function NewAutomationPage() {
   useEffect(() => {
     loadData()
   }, [])
+
+  useEffect(() => {
+    if (workspaceId && targetPostType === "specific" && posts.length === 0) {
+      loadPosts(workspaceId)
+    }
+  }, [workspaceId, targetPostType])
+
+  async function loadPosts(wsId: string) {
+    if (!wsId) return
+    setLoadingPosts(true)
+    try {
+      const res = await fetch(`/api/instagram/media?workspace_id=${wsId}`)
+      const data = await res.json()
+      setPosts(data.posts || [])
+      if (data.posts && data.posts.length > 0 && !selectedPostId) {
+        setSelectedPostId(data.posts[0].id)
+      }
+    } catch (err) {
+      console.error("Failed to load posts:", err)
+    } finally {
+      setLoadingPosts(false)
+    }
+  }
 
   async function loadData() {
     const supabase = createClient()
@@ -41,14 +68,25 @@ export default function NewAutomationPage() {
   }
 
   async function handleSave() {
-    if (!name || !workspaceId || !keywords || !responseMessage) return
+    const hasKeywords = triggerType === "any" || keywords.trim().length > 0
+    if (!name || !workspaceId || !hasKeywords || !responseMessage) return
+    if (triggerSource === "comment" && targetPostType === "specific" && !selectedPostId) {
+      alert("Please select a post to monitor.")
+      return
+    }
     setSaving(true)
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      const keywordArray = keywords.split(",").map(k => k.trim()).filter(Boolean)
+      const keywordArray = triggerType === "any"
+        ? []
+        : keywords.split(",").map(k => k.trim()).filter(Boolean)
+
+      const triggerPostIds = (triggerSource === "comment" && targetPostType === "specific" && selectedPostId)
+        ? [selectedPostId]
+        : []
 
       const { error: insertError } = await supabase.from("automations").insert({
         user_id: user.id,
@@ -57,6 +95,7 @@ export default function NewAutomationPage() {
         trigger_source: triggerSource,
         trigger_type: triggerType,
         trigger_keywords: keywordArray,
+        trigger_post_ids: triggerPostIds,
         response_message: responseMessage,
         include_link: includeLink,
         link_url: linkUrl || null,
@@ -142,6 +181,7 @@ export default function NewAutomationPage() {
                 ].map(opt => (
                   <button
                     key={opt.value}
+                    type="button"
                     onClick={() => setTriggerSource(opt.value)}
                     className={`h-10 rounded-lg border text-sm font-medium transition-all ${
                       triggerSource === opt.value ? "border-primary bg-primary/10 text-primary" : "border-input hover:bg-secondary"
@@ -152,10 +192,158 @@ export default function NewAutomationPage() {
                 ))}
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Keywords</label>
-              <input value={keywords} onChange={e => setKeywords(e.target.value)} placeholder="LINK, link, Link (comma-separated)" className="w-full h-11 rounded-lg border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-              <p className="text-[11px] text-muted-foreground">Separate multiple keywords with commas. Case-insensitive matching.</p>
+
+            {/* Post Target Selector (Only for Comments) */}
+            {triggerSource === "comment" && (
+              <div className="space-y-3 pt-3 border-t border-border/50">
+                <label className="text-sm font-medium">Which posts to monitor?</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTargetPostType("all")}
+                    className={`p-3 rounded-lg border text-left transition-all ${
+                      targetPostType === "all"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-input hover:bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-foreground">All Posts & Reels</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Triggers on any post across your account</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetPostType("specific")
+                      if (workspaceId && posts.length === 0) loadPosts(workspaceId)
+                    }}
+                    className={`p-3 rounded-lg border text-left transition-all ${
+                      targetPostType === "specific"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-input hover:bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-foreground">Specific Post / Reel</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Only triggers when commented on this post</p>
+                  </button>
+                </div>
+
+                {targetPostType === "specific" && (
+                  <div className="mt-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-medium text-muted-foreground">Select a Post or Reel</label>
+                      <button
+                        type="button"
+                        onClick={() => workspaceId && loadPosts(workspaceId)}
+                        className="text-[11px] text-primary hover:underline flex items-center gap-1"
+                      >
+                        Refresh Posts
+                      </button>
+                    </div>
+
+                    {loadingPosts ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground p-4 bg-secondary/50 rounded-lg">
+                        <Loader2 className="size-4 animate-spin text-primary" /> Loading recent posts from Instagram...
+                      </div>
+                    ) : posts.length === 0 ? (
+                      <p className="text-xs text-muted-foreground p-3 rounded-lg bg-secondary">
+                        No recent posts found or still loading. Ensure your account is connected and has published media.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-56 overflow-y-auto p-1 border border-border/50 rounded-lg">
+                        {posts.map(post => (
+                          <div
+                            key={post.id}
+                            onClick={() => setSelectedPostId(post.id)}
+                            className={`cursor-pointer rounded-lg border overflow-hidden transition-all relative aspect-square flex flex-col justify-end p-1.5 ${
+                              selectedPostId === post.id
+                                ? "ring-2 ring-primary border-primary shadow-md"
+                                : "border-border hover:border-muted-foreground/50 opacity-80 hover:opacity-100"
+                            }`}
+                          >
+                            {(post.thumbnail_url || post.media_url) ? (
+                              <img
+                                src={post.thumbnail_url || post.media_url}
+                                alt={post.caption || "Instagram media"}
+                                className="absolute inset-0 size-full object-cover"
+                              />
+                            ) : (
+                              <div className="absolute inset-0 bg-secondary flex items-center justify-center text-[10px] text-muted-foreground p-1 text-center">
+                                {post.media_type || "Post"}
+                              </div>
+                            )}
+                            {selectedPostId === post.id && (
+                              <div className="absolute top-1.5 right-1.5 size-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
+                                ✓
+                              </div>
+                            )}
+                            <div className="relative z-10 bg-black/70 backdrop-blur-xs rounded px-1 py-0.5 text-[9px] text-white truncate max-w-full">
+                              {post.caption || post.media_type || "Post"}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Trigger Match Type: Keyword vs Any Comment */}
+            <div className="space-y-3 pt-3 border-t border-border/50">
+              <label className="text-sm font-medium">When should this trigger?</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTriggerType("keyword")}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    triggerType === "keyword"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-input hover:bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-foreground">Specific Keyword(s)</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">e.g., &ldquo;LINK&rdquo;, &ldquo;GUIDE&rdquo;, &ldquo;PRICE&rdquo;</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTriggerType("any")}
+                  className={`p-3 rounded-lg border text-left transition-all ${
+                    triggerType === "any"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-input hover:bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-foreground flex items-center gap-1">
+                    ⚡ Any Comment / Text
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Users comment anything to get a DM</p>
+                </button>
+              </div>
+
+              {triggerType === "keyword" ? (
+                <div className="space-y-2 mt-2">
+                  <label className="text-xs font-medium text-muted-foreground">Trigger Keywords</label>
+                  <input
+                    value={keywords}
+                    onChange={e => setKeywords(e.target.value)}
+                    placeholder="LINK, link, price, guide (comma-separated)"
+                    className="w-full h-11 rounded-lg border border-input bg-background px-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  <p className="text-[11px] text-muted-foreground">Separate multiple keywords with commas. Case-insensitive matching.</p>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-lg bg-primary/5 border border-primary/20 text-xs text-foreground/80 flex items-start gap-2.5">
+                  <span className="text-base leading-none">💬</span>
+                  <div>
+                    <p className="font-semibold text-foreground text-xs">Comment anything to get a DM</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Any follower or viewer who leaves any comment {targetPostType === "specific" ? "on the selected post" : "on your posts"} will automatically receive the DM!
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
@@ -300,7 +488,7 @@ export default function NewAutomationPage() {
                   {/* User comment */}
                   <div className="flex justify-end">
                     <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary text-primary-foreground px-3.5 py-2.5 text-[11px]">
-                      💬 &ldquo;{keywords.split(",")[0]?.trim() || "LINK"}&rdquo;
+                      💬 &ldquo;{triggerType === "any" ? "Loved this! Amazing reel 🔥" : (keywords.split(",")[0]?.trim() || "LINK")}&rdquo;
                     </div>
                   </div>
 
@@ -358,7 +546,7 @@ export default function NewAutomationPage() {
             <Link href="/dashboard/automations" className="h-10 px-4 rounded-lg border border-border flex items-center text-sm font-medium hover:bg-secondary transition-colors">Cancel</Link>
             <button
               onClick={handleSave}
-              disabled={saving || !name || !workspaceId || !keywords || !responseMessage}
+              disabled={saving || !name || !workspaceId || !responseMessage || (triggerType !== "any" && !keywords.trim())}
               className="h-10 px-5 rounded-lg bg-primary text-primary-foreground text-sm font-medium flex items-center gap-2 hover:bg-primary/90 disabled:opacity-50 transition-all glow-primary-hover"
             >
               {saving ? <Loader2 className="size-4 animate-spin" /> : <><Save className="size-4" /> Save Automation</>}
