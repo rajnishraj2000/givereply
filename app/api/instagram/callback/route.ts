@@ -54,15 +54,48 @@ export async function GET(request: NextRequest) {
     const expiresIn = longTokenData.expires_in || 5184000 // default 60 days
     console.log("[ig-callback] Step 2 success. Long-lived token obtained. Expires in:", expiresIn, "seconds")
 
-    // 3. Get IG username and profile info
-    const profileRes = await fetch(`https://graph.instagram.com/v24.0/${igUserId}?fields=id,username,name,profile_picture_url&access_token=${longToken}`)
-    const profileData = await profileRes.json()
-    console.log("[ig-callback] Step 3 profile data:", JSON.stringify({ id: profileData.id, username: profileData.username, name: profileData.name }))
+    // 3. Get IG username and profile info using /me
+    console.log("[ig-callback] Step 3: Fetching profile info using /me...")
+    let profileData: any = {}
 
-    if (!profileData.id) {
+    // First attempt: /me with full fields
+    try {
+      const profileRes = await fetch(`https://graph.instagram.com/me?fields=id,username,name,profile_picture_url&access_token=${encodeURIComponent(longToken)}`)
+      profileData = await profileRes.json()
+      console.log("[ig-callback] Step 3 /me response:", JSON.stringify(profileData))
+    } catch (e) {
+      console.warn("[ig-callback] /me full fetch error:", e)
+    }
+
+    // Fallback 1: /me with basic fields (id,username)
+    if (!profileData.id && profileData.error) {
+      console.warn("[ig-callback] Retrying /me with basic fields...")
+      try {
+        const basicRes = await fetch(`https://graph.instagram.com/me?fields=id,username&access_token=${encodeURIComponent(longToken)}`)
+        profileData = await basicRes.json()
+        console.log("[ig-callback] Step 3 /me basic response:", JSON.stringify(profileData))
+      } catch (e) {
+        console.warn("[ig-callback] /me basic fetch error:", e)
+      }
+    }
+
+    // Fallback 2: explicit ID endpoint
+    if (!profileData.id && igUserId) {
+      console.warn("[ig-callback] Retrying with explicit igUserId...")
+      try {
+        const explicitRes = await fetch(`https://graph.instagram.com/v24.0/${igUserId}?fields=id,username&access_token=${encodeURIComponent(longToken)}`)
+        const explicitData = await explicitRes.json()
+        if (explicitData.id) profileData = explicitData
+      } catch (e) {}
+    }
+
+    const finalIgUserId = profileData.id || igUserId
+    if (!finalIgUserId) {
       console.error("[ig-callback] No profile ID found:", JSON.stringify(profileData))
       return NextResponse.redirect(new URL(`/dashboard/accounts?error=no_ig_account&detail=${encodeURIComponent(JSON.stringify(profileData))}`, request.url))
     }
+
+    const finalUsername = profileData.username || profileData.name || `ig_${String(finalIgUserId).slice(-6)}`
 
     // 4. Get current user from cookie/session
     console.log("[ig-callback] Step 4: Getting current user from session...")
@@ -89,14 +122,14 @@ export async function GET(request: NextRequest) {
     }
 
     // 5. Upsert workspace
-    console.log("[ig-callback] Step 5: Upserting workspace for user:", user.id, "ig_user_id:", profileData.id)
+    console.log("[ig-callback] Step 5: Upserting workspace for user:", user.id, "ig_user_id:", finalIgUserId)
     const { data: upsertData, error: upsertError } = await supabaseAdmin.from("workspaces").upsert({
       user_id: user.id,
-      name: profileData.name || profileData.username || "Instagram Account",
-      ig_user_id: profileData.id,
-      ig_username: profileData.username,
+      name: profileData.name || finalUsername,
+      ig_user_id: String(finalIgUserId),
+      ig_username: finalUsername,
       ig_access_token: longToken,
-      ig_profile_pic: profileData.profile_picture_url,
+      ig_profile_pic: profileData.profile_picture_url || null,
       fb_page_id: null,
       fb_page_token: null,
       is_active: true,
@@ -109,16 +142,16 @@ export async function GET(request: NextRequest) {
     }
 
     // 6. Subscribe app to receive Instagram Webhooks for this account
-    console.log("[ig-callback] Step 6: Subscribing app to Instagram Webhooks for account:", profileData.id)
+    console.log("[ig-callback] Step 6: Subscribing app to Instagram Webhooks for account:", finalIgUserId)
     try {
       const { subscribeAppToInstagram } = await import("@/lib/instagram-api")
-      const subResult = await subscribeAppToInstagram(longToken, profileData.id)
+      const subResult = await subscribeAppToInstagram(longToken, String(finalIgUserId))
       console.log("[ig-callback] Webhook subscription result:", JSON.stringify(subResult))
     } catch (subErr) {
       console.warn("[ig-callback] Non-fatal: Webhook subscription failed during callback:", subErr)
     }
 
-    console.log("[ig-callback] ✅ Success! Workspace upserted for @" + profileData.username)
+    console.log("[ig-callback] ✅ Success! Workspace upserted for @" + finalUsername)
     return NextResponse.redirect(new URL("/dashboard/accounts?success=connected", request.url))
   } catch (error: any) {
     console.error("[ig-callback] Uncaught error:", error?.message || error)

@@ -132,15 +132,26 @@ export function sleep(ms: number) {
   return new Promise(r => setTimeout(r, Math.min(ms, 8000)))
 }
 
-export async function subscribeAppToInstagram(token: string, igUserId: string): Promise<SendResult> {
+export async function subscribeAppToInstagram(token: string, igUserId?: string): Promise<SendResult> {
   try {
-    const url = `${GRAPH}/${igUserId}/subscribed_apps?subscribed_fields=comments,messages&access_token=${encodeURIComponent(token)}`
-    const res = await fetch(url, {
+    // Try me/subscribed_apps first
+    let res = await fetch(`${GRAPH}/me/subscribed_apps?subscribed_fields=comments,messages&access_token=${encodeURIComponent(token)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
     })
-    const json = await res.json()
-    console.log(`[ig-api] subscribeAppToInstagram for ${igUserId}:`, JSON.stringify(json))
+    let json = await res.json()
+    console.log(`[ig-api] subscribeAppToInstagram (/me):`, JSON.stringify(json))
+
+    if ((!res.ok || json.error) && igUserId) {
+      // Fallback to explicit ID
+      res = await fetch(`${GRAPH}/${igUserId}/subscribed_apps?subscribed_fields=comments,messages&access_token=${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      })
+      json = await res.json()
+      console.log(`[ig-api] subscribeAppToInstagram (${igUserId}):`, JSON.stringify(json))
+    }
+
     if (!res.ok || json.error) {
       return { ok: false, error: json.error || `HTTP ${res.status}` }
     }
@@ -151,10 +162,15 @@ export async function subscribeAppToInstagram(token: string, igUserId: string): 
   }
 }
 
-export async function getSubscribedApps(token: string, igUserId: string): Promise<any> {
+export async function getSubscribedApps(token: string, igUserId?: string): Promise<any> {
   try {
-    const res = await fetch(`${GRAPH}/${igUserId}/subscribed_apps?access_token=${encodeURIComponent(token)}`)
-    return await res.json()
+    let res = await fetch(`${GRAPH}/me/subscribed_apps?access_token=${encodeURIComponent(token)}`)
+    let json = await res.json()
+    if (json.error && igUserId) {
+      res = await fetch(`${GRAPH}/${igUserId}/subscribed_apps?access_token=${encodeURIComponent(token)}`)
+      json = await res.json()
+    }
+    return json
   } catch (e) {
     return null
   }
