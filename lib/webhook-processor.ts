@@ -132,7 +132,8 @@ export async function processInstagramWebhook(body: any) {
 
         // Send direct message
         const result = await sendTextDM(workspace.ig_access_token, { comment_id: commentId }, message)
-        await logMessage(workspace.id, match.id, senderId, "comment", commentText, message, result.ok ? "sent" : "failed")
+        const errorDetail = result.ok ? undefined : (typeof result.error === "object" ? JSON.stringify(result.error) : String(result.error))
+        await logMessage(workspace.id, match.id, senderId, "comment", commentText, message, result.ok ? "sent" : "failed", errorDetail)
 
         // Update stats
         await supabaseAdmin
@@ -238,7 +239,16 @@ export async function processInstagramWebhook(body: any) {
   return { success: true }
 }
 
-async function logMessage(workspaceId: string, automationId: string, contactId: string, triggerType: string, triggerText: string, messageSent: string, status: string) {
+async function logMessage(
+  workspaceId: string,
+  automationId: string,
+  contactId: string,
+  triggerType: string,
+  triggerText: string,
+  messageSent: string,
+  status: string,
+  errorMessage?: string
+) {
   try {
     await supabaseAdmin.from("message_logs").insert({
       workspace_id: workspaceId,
@@ -247,6 +257,7 @@ async function logMessage(workspaceId: string, automationId: string, contactId: 
       trigger_text: triggerText,
       message_sent: messageSent,
       status,
+      error_message: errorMessage || null,
       sent_at: status === "sent" ? new Date().toISOString() : null,
     })
   } catch (err) {
