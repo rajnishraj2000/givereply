@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Instagram, Plus, Trash2, CheckCircle2, XCircle, Crown, ExternalLink } from "lucide-react"
+import { useSearchParams } from "next/navigation"
+import { Instagram, Plus, Trash2, CheckCircle2, XCircle, Crown, ExternalLink, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { canAddAccount, getPlanConfig } from "@/lib/plans"
 import Link from "next/link"
@@ -10,8 +11,26 @@ export default function AccountsPage() {
   const [workspaces, setWorkspaces] = useState<any[]>([])
   const [userPlan, setUserPlan] = useState("free")
   const [loading, setLoading] = useState(true)
+  const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const searchParams = useSearchParams()
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    // Check for callback status
+    const success = searchParams.get("success")
+    const error = searchParams.get("error")
+    const detail = searchParams.get("detail")
+
+    if (success === "connected") {
+      setStatusMessage({ type: "success", text: "✅ Instagram account connected successfully!" })
+      // Clean URL without reloading
+      window.history.replaceState({}, "", "/dashboard/accounts")
+    } else if (error) {
+      setStatusMessage({ type: "error", text: `❌ Connection failed: ${error}${detail ? ` — ${detail}` : ""}` })
+      window.history.replaceState({}, "", "/dashboard/accounts")
+    }
+
+    loadData()
+  }, [searchParams])
 
   async function loadData() {
     const supabase = createClient()
@@ -19,7 +38,8 @@ export default function AccountsPage() {
     if (!user) return
     const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).single()
     setUserPlan(profile?.plan || "free")
-    const { data } = await supabase.from("workspaces").select("*").eq("user_id", user.id).order("created_at")
+    const { data, error } = await supabase.from("workspaces").select("*").eq("user_id", user.id).order("created_at")
+    console.log("[accounts] Loaded workspaces:", data?.length, "Error:", error?.message)
     setWorkspaces(data || [])
     setLoading(false)
   }
@@ -52,6 +72,19 @@ export default function AccountsPage() {
           </p>
         </div>
       </header>
+
+      {/* Status message from callback */}
+      {statusMessage && (
+        <div className={`mt-4 p-4 rounded-lg flex items-center gap-3 text-sm ${
+          statusMessage.type === "success" 
+            ? "bg-green-500/10 border border-green-500/20 text-green-400" 
+            : "bg-red-500/10 border border-red-500/20 text-red-400"
+        }`}>
+          {statusMessage.type === "success" ? <CheckCircle2 className="size-5 shrink-0" /> : <AlertCircle className="size-5 shrink-0" />}
+          <span>{statusMessage.text}</span>
+          <button onClick={() => setStatusMessage(null)} className="ml-auto text-xs opacity-60 hover:opacity-100">Dismiss</button>
+        </div>
+      )}
 
       {/* Account Slots */}
       <div className="grid gap-4 mt-7 sm:grid-cols-2">
