@@ -151,7 +151,7 @@ export async function processInstagramWebhook(body: any) {
         const canSend = await canSendDMNow(workspace.id)
         if (!canSend) {
           console.log(`[processor] ❌ Rate limited for workspace ${workspace.id}`)
-          continue
+          throw new Error("RATE_LIMITED: Please retry later")
         }
         console.log(`[processor] ✅ Rate limit OK`)
 
@@ -265,7 +265,10 @@ export async function processInstagramWebhook(body: any) {
         console.log(`[processor] ✅ DM match found: "${match.name}"`)
 
         const canSend = await canSendDMNow(workspace.id)
-        if (!canSend) continue
+        if (!canSend) {
+          console.log(`[processor] ❌ Rate limited for workspace ${workspace.id}`)
+          throw new Error("RATE_LIMITED: Please retry later")
+        }
 
         let message = match.response_message
         if (match.include_link && match.link_url) message += `\n\n🔗 ${match.link_url}`
