@@ -73,7 +73,12 @@ export async function POST(request: NextRequest) {
       for (const entry of body.entry) {
         if (entry.changes) {
           for (const change of entry.changes) {
-            if (change.field === "comments") hasActionableEvent = true
+            if (change.field === "comments") {
+              // Ignore comments made by the business itself (like our automated replies)
+              if (change.value?.from?.id !== entry.id) {
+                hasActionableEvent = true
+              }
+            }
           }
         }
         if (entry.messaging) {
