@@ -21,8 +21,11 @@ export async function processInstagramWebhook(body: any) {
     return { ok: true }
   }
 
+  console.log(`[processor] Processing ${body.entry?.length || 0} entries for object: ${body.object}`)
+
   for (const entry of body.entry || []) {
     const webhookId = entry.id
+    console.log(`[processor] Processing entry. webhookId: ${webhookId}`)
 
     // Find workspace by IG user ID or page ID
     const { data: workspace, error: wsError } = await supabaseAdmin
@@ -33,9 +36,24 @@ export async function processInstagramWebhook(body: any) {
       .single()
 
     if (!workspace) {
-      console.log(`[processor] No active workspace for webhookId: ${webhookId}`, wsError?.message)
+      // Also try without the is_active filter to see if workspace exists but is inactive
+      const { data: inactiveWs } = await supabaseAdmin
+        .from("workspaces")
+        .select("id, ig_user_id, ig_username, is_active")
+        .or(`ig_user_id.eq.${webhookId},fb_page_id.eq.${webhookId}`)
+        .single()
+      console.log(`[processor] ❌ No active workspace for webhookId: ${webhookId}. Error: ${wsError?.message}. Inactive match: ${JSON.stringify(inactiveWs)}`)
+      
+      // Also list all workspaces for debugging
+      const { data: allWs } = await supabaseAdmin
+        .from("workspaces")
+        .select("id, ig_user_id, ig_username, fb_page_id, is_active")
+        .limit(10)
+      console.log(`[processor] All workspaces in DB:`, JSON.stringify(allWs))
       continue
     }
+
+    console.log(`[processor] ✅ Found workspace: ${workspace.id} (@${workspace.ig_username}) ig_user_id: ${workspace.ig_user_id}`)
 
     // Get user plan safely
     const { data: userProfile } = await supabaseAdmin
@@ -46,26 +64,38 @@ export async function processInstagramWebhook(body: any) {
 
     const userPlan = userProfile?.plan || "free"
     const dmLimit = userPlan === "pro" ? 0 : 1000
+    console.log(`[processor] User plan: ${userPlan}, DM count: ${workspace.dm_count_month || 0}/${dmLimit || '∞'}`)
+    
     if (dmLimit > 0 && (workspace.dm_count_month || 0) >= dmLimit) {
-      console.log(`[processor] Workspace ${workspace.id} hit DM limit`)
+      console.log(`[processor] ❌ Workspace ${workspace.id} hit DM limit (${workspace.dm_count_month}/${dmLimit})`)
       continue
     }
 
     // Get active automations for this workspace
-    const { data: automations } = await supabaseAdmin
+    const { data: automations, error: autoError } = await supabaseAdmin
       .from("automations")
       .select("*")
       .eq("workspace_id", workspace.id)
       .eq("is_active", true)
 
     if (!automations || automations.length === 0) {
-      console.log(`[processor] No active automations for workspace: ${workspace.id}`)
+      console.log(`[processor] ❌ No active automations for workspace: ${workspace.id}. Error: ${autoError?.message}`)
+      // Check if there are inactive automations
+      const { data: allAutos } = await supabaseAdmin
+        .from("automations")
+        .select("id, name, is_active, trigger_source, trigger_type")
+        .eq("workspace_id", workspace.id)
+      console.log(`[processor] All automations for workspace:`, JSON.stringify(allAutos))
       continue
     }
 
+    console.log(`[processor] Found ${automations.length} active automation(s):`, automations.map(a => `"${a.name}" (${a.trigger_source}/${a.trigger_type})`).join(", "))
+
     // ========== PROCESS COMMENTS ==========
     if (entry.changes) {
+      console.log(`[processor] Processing ${entry.changes.length} change(s)`)
       for (const change of entry.changes) {
+        console.log(`[processor] Change field: ${change.field}, has text: ${!!change.value?.text}`)
         if (change.field !== "comments" || !change.value?.text) continue
 
         const commentText = change.value.text.toLowerCase().trim()
@@ -73,43 +103,69 @@ export async function processInstagramWebhook(body: any) {
         const senderId = change.value.from?.id
         const mediaId = change.value.media?.id
 
-        if (!senderId || senderId === webhookId) continue
+        console.log(`[processor] Comment: "${commentText}" | commentId: ${commentId} | senderId: ${senderId} | mediaId: ${mediaId} | webhookId: ${webhookId}`)
+
+        if (!senderId) {
+          console.log(`[processor] ❌ No senderId in comment, skipping`)
+          continue
+        }
+        if (senderId === webhookId) {
+          console.log(`[processor] ❌ Comment is from the page owner itself (senderId === webhookId), skipping`)
+          continue
+        }
 
         // Find matching automation
         const commentAutomations = automations.filter(a => a.trigger_source === "comment")
+        console.log(`[processor] ${commentAutomations.length} comment automation(s) to check`)
+        
         const match = commentAutomations.find(a => {
           // If automation is restricted to specific posts, check media ID
           if (a.trigger_post_ids && Array.isArray(a.trigger_post_ids) && a.trigger_post_ids.length > 0) {
-            if (!mediaId || !a.trigger_post_ids.includes(mediaId)) return false
+            if (!mediaId || !a.trigger_post_ids.includes(mediaId)) {
+              console.log(`[processor]   "${a.name}": ❌ Post ID mismatch. Automation expects: [${a.trigger_post_ids.join(",")}], got: ${mediaId}`)
+              return false
+            }
+            console.log(`[processor]   "${a.name}": ✅ Post ID match: ${mediaId}`)
           }
 
           // If trigger_type is "any", matches ANY comment!
-          if (a.trigger_type === "any") return true
+          if (a.trigger_type === "any") {
+            console.log(`[processor]   "${a.name}": ✅ trigger_type=any, matches all comments`)
+            return true
+          }
 
-          return a.trigger_keywords && keywordMatches(a.trigger_keywords, commentText)
+          const kwMatch = a.trigger_keywords && keywordMatches(a.trigger_keywords, commentText)
+          console.log(`[processor]   "${a.name}": keyword match: ${kwMatch} (keywords: [${(a.trigger_keywords || []).join(",")}])`)
+          return kwMatch
         })
 
         if (!match) {
-          console.log(`[processor] No matching automation for comment: "${commentText}"`)
+          console.log(`[processor] ❌ No matching automation for comment: "${commentText}"`)
           continue
         }
 
         console.log(`[processor] ✅ Comment match found: "${match.name}" for comment: "${commentText}"`)
 
+
         // Rate limit check
         const canSend = await canSendDMNow(workspace.id)
         if (!canSend) {
-          console.log(`[processor] Rate limited for workspace ${workspace.id}`)
+          console.log(`[processor] ❌ Rate limited for workspace ${workspace.id}`)
           continue
         }
+        console.log(`[processor] ✅ Rate limit OK`)
 
         // Public reply to comment
         const publicReply = PUBLIC_REPLIES[Math.floor(Math.random() * PUBLIC_REPLIES.length)]
-        await replyToComment(workspace.ig_access_token, commentId, publicReply)
+        console.log(`[processor] Sending public reply to comment ${commentId}: "${publicReply}"`)
+        const replyResult = await replyToComment(workspace.ig_access_token, commentId, publicReply)
+        console.log(`[processor] Public reply result: ${replyResult.ok ? '✅ Sent' : '❌ Failed: ' + JSON.stringify(replyResult.error)}`)
 
         // Follow gate check (Pro only)
         if (match.require_follow) {
+          console.log(`[processor] Checking follow gate for sender ${senderId}`)
           const followResult = await verifyFollowStatus(senderId, workspace.ig_access_token)
+          console.log(`[processor] Follow status: ${JSON.stringify(followResult)}`)
           if (followResult.follows === false) {
             await sendCardDM(
               workspace.ig_access_token,
@@ -131,7 +187,9 @@ export async function processInstagramWebhook(body: any) {
         }
 
         // Send direct message
+        console.log(`[processor] 📤 Sending DM via comment_id: ${commentId}. Message: "${message.slice(0, 80)}..."`)
         const result = await sendTextDM(workspace.ig_access_token, { comment_id: commentId }, message)
+        console.log(`[processor] DM send result: ${result.ok ? '✅ Sent (id: ' + result.id + ')' : '❌ Failed: ' + JSON.stringify(result.error)}`)
         const errorDetail = result.ok ? undefined : (typeof result.error === "object" ? JSON.stringify(result.error) : String(result.error))
         await logMessage(workspace.id, match.id, senderId, "comment", commentText, message, result.ok ? "sent" : "failed", errorDetail)
 

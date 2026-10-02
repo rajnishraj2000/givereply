@@ -13,42 +13,77 @@ export async function GET(request: NextRequest) {
   const token = searchParams.get("hub.verify_token")
   const challenge = searchParams.get("hub.challenge")
 
+  console.log("[webhook] GET verification request. mode:", mode, "token_match:", token === WEBHOOK_VERIFY_TOKEN, "challenge:", challenge?.slice(0, 20))
+
   if (mode === "subscribe" && WEBHOOK_VERIFY_TOKEN && token === WEBHOOK_VERIFY_TOKEN && challenge) {
     console.log("[webhook] ✅ Verification challenge accepted")
     return new NextResponse(challenge, { status: 200 })
   }
+  console.warn("[webhook] ❌ Verification rejected. WEBHOOK_VERIFY_TOKEN set:", !!WEBHOOK_VERIFY_TOKEN)
   return NextResponse.json({ error: "Invalid token" }, { status: 403 })
 }
 
 // POST: Receive webhook events from Instagram, forward to QStash or process directly
 export async function POST(request: NextRequest) {
+  const startTime = Date.now()
   try {
     const rawBody = await request.text()
+    console.log("[webhook] 📥 POST received. Body length:", rawBody.length, "bytes")
 
     // Validate signature
     const signature = request.headers.get("x-hub-signature-256")
     if (APP_SECRET && signature) {
       const hash = await hmacSHA256(APP_SECRET, rawBody)
       const expected = "sha256=" + hash
-      if (signature !== expected) {
-        console.error("[webhook] Invalid signature")
+      const sigMatch = signature === expected
+      console.log("[webhook] Signature check:", sigMatch ? "✅ Valid" : "❌ MISMATCH", "| Expected:", expected.slice(0, 30) + "...", "| Got:", signature.slice(0, 30) + "...")
+      if (!sigMatch) {
         if (process.env.DISABLE_WEBHOOK_SIGNATURE_CHECK !== "true") {
           return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
+        }
+        console.warn("[webhook] ⚠️ Signature mismatch IGNORED (DISABLE_WEBHOOK_SIGNATURE_CHECK=true)")
+      }
+    } else {
+      console.log("[webhook] Signature check skipped. APP_SECRET set:", !!APP_SECRET, "| Signature header:", !!signature)
+    }
+
+    const body = JSON.parse(rawBody)
+    console.log("[webhook] Parsed body. object:", body.object, "| entries:", body.entry?.length || 0)
+
+    // Log entry details for debugging
+    if (body.entry) {
+      for (const entry of body.entry) {
+        console.log("[webhook] Entry id:", entry.id, "| time:", entry.time)
+        if (entry.changes) {
+          for (const change of entry.changes) {
+            console.log("[webhook]   Change field:", change.field, "| value.text:", change.value?.text?.slice(0, 50), "| value.from.id:", change.value?.from?.id, "| value.media.id:", change.value?.media?.id)
+          }
+        }
+        if (entry.messaging) {
+          for (const msg of entry.messaging) {
+            console.log("[webhook]   Messaging from:", msg.sender?.id, "| text:", msg.message?.text?.slice(0, 50), "| is_echo:", msg.message?.is_echo)
+          }
         }
       }
     }
 
-    const body = JSON.parse(rawBody)
-
     // Always log the event to Supabase webhook_events first
     const { supabaseAdmin } = await import("@/lib/supabase/admin")
-    await supabaseAdmin.from("webhook_events").insert({
+    const { error: insertError } = await supabaseAdmin.from("webhook_events").insert({
       event_type: body.object || "instagram",
       payload: body,
       processed: false,
     })
+    if (insertError) {
+      console.error("[webhook] ❌ Failed to insert webhook_event:", insertError.message)
+    } else {
+      console.log("[webhook] ✅ Webhook event logged to Supabase")
+    }
 
-    if (!body.entry) return NextResponse.json({ ok: true })
+    if (!body.entry) {
+      console.log("[webhook] No entries in body, returning OK")
+      return NextResponse.json({ ok: true })
+    }
 
     const hasQstash = process.env.QSTASH_TOKEN && process.env.QSTASH_TOKEN !== "xxx"
 
@@ -57,25 +92,34 @@ export async function POST(request: NextRequest) {
       try {
         const { Client } = await import("@upstash/qstash")
         const qstash = new Client({ token: process.env.QSTASH_TOKEN! })
+        const qstashUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/process-webhook`
+        console.log("[webhook] Forwarding to QStash:", qstashUrl)
         await qstash.publishJSON({
-          url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/process-webhook`,
+          url: qstashUrl,
           body,
         })
+        console.log("[webhook] ✅ Queued via QStash in", Date.now() - startTime, "ms")
         return NextResponse.json({ success: true, queued: true }, { status: 200 })
-      } catch (qstashErr) {
-        console.warn("[webhook] QStash enqueue failed, falling back to direct processing:", qstashErr)
+      } catch (qstashErr: any) {
+        console.warn("[webhook] ⚠️ QStash enqueue failed, falling back to direct processing:", qstashErr?.message || qstashErr)
       }
     }
 
     // Direct processing (when QStash is not configured or in development)
-    console.log("[webhook] Processing event directly...")
+    console.log("[webhook] Processing event directly (no QStash)...")
     const { processInstagramWebhook } = await import("@/lib/webhook-processor")
-    await processInstagramWebhook(body)
-    await supabaseAdmin.from("webhook_events").update({ processed: true }).eq("payload->>object", "instagram")
+    const result = await processInstagramWebhook(body)
+    console.log("[webhook] ✅ Direct processing complete in", Date.now() - startTime, "ms. Result:", JSON.stringify(result))
+
+    // Mark all recent unprocessed events as processed
+    await supabaseAdmin.from("webhook_events")
+      .update({ processed: true })
+      .eq("processed", false)
+      .eq("event_type", body.object || "instagram")
 
     return NextResponse.json({ success: true, direct: true }, { status: 200 })
-  } catch (error) {
-    console.error("[webhook] Error:", error)
+  } catch (error: any) {
+    console.error("[webhook] ❌ Error:", error?.message || error, "| Stack:", error?.stack?.slice(0, 300))
     return NextResponse.json({ success: true }, { status: 200 }) // Always return 200 to Meta
   }
 }
