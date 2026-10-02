@@ -95,6 +95,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
+    // Keyword pre-filtering using Redis to save QStash costs
+    try {
+      const { shouldProcessWebhook } = await import("@/lib/webhook-cache")
+      let matchedAny = false
+      for (const entry of body.entry || []) {
+        const igUserId = entry.id
+        if (entry.changes) {
+          for (const change of entry.changes) {
+            if (change.field === "comments" && change.value?.from?.id !== igUserId) {
+              const text = change.value?.text || ""
+              if (await shouldProcessWebhook(igUserId, text, "comment")) matchedAny = true
+            }
+          }
+        }
+        if (entry.messaging) {
+          for (const msg of entry.messaging) {
+            if (msg.message && !msg.message.is_echo) {
+              const text = msg.message.text || ""
+              if (await shouldProcessWebhook(igUserId, text, "dm")) matchedAny = true
+            }
+          }
+        }
+      }
+      if (!matchedAny) {
+        console.log("[webhook] No matching automations found in Redis cache, ignoring event.")
+        return NextResponse.json({ ok: true })
+      }
+    } catch (e) {
+      console.error("[webhook] Error during keyword pre-filter:", e)
+    }
+
     // Always log the event to Supabase webhook_events first
     const { supabaseAdmin } = await import("@/lib/supabase/admin")
     const { error: insertError } = await supabaseAdmin.from("webhook_events").insert({
