@@ -42,7 +42,7 @@ export async function shouldProcessWebhook(igUserId: string, text: string, type:
 
       const { data: dbAutomations } = await supabaseAdmin
         .from("automations")
-        .select("trigger_type, keywords")
+        .select("trigger_source, trigger_type, trigger_keywords")
         .eq("workspace_id", workspace.id)
         .eq("is_active", true)
 
@@ -56,8 +56,11 @@ export async function shouldProcessWebhook(igUserId: string, text: string, type:
 
     // Check if any automation matches
     for (const auto of automations) {
-      if (auto.trigger_type === type) {
-        if (keywordMatches(auto.keywords || [], text)) {
+      if (auto.trigger_source === type) {
+        if (auto.trigger_type === "any") {
+          return true
+        }
+        if (keywordMatches(auto.trigger_keywords || [], text)) {
           return true
         }
       }
