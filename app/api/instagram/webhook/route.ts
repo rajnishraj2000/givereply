@@ -118,10 +118,11 @@ export async function POST(request: NextRequest) {
           }
         }
       }
-      if (!matchedAny) {
-        console.log("[webhook] No matching automations found in Redis cache, ignoring event.")
-        return NextResponse.json({ ok: true })
-      }
+      // Temporarily disabled for debugging
+      // if (!matchedAny) {
+      //   console.log("[webhook] No matching automations found in Redis cache, ignoring event.")
+      //   return NextResponse.json({ ok: true })
+      // }
     } catch (e) {
       console.error("[webhook] Error during keyword pre-filter:", e)
     }
