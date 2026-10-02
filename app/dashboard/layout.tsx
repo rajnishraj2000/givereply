@@ -228,7 +228,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <MobileNav user={user} />
         </header>
 
-        <main className="dashboard-canvas flex-1 relative overflow-auto">
+        <main className="dashboard-canvas flex-1 relative">
           {children}
         </main>
       </div>

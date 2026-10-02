@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Save, Loader2, Crown, Plus, Trash2, Clock, Send, Shield } from "lucide-react"
+import { ArrowLeft, Save, Loader2, Crown, Plus, Trash2, Clock, Send, Shield, Eye, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { canUseFollowGate, canUseFollowUp } from "@/lib/plans"
 
@@ -12,6 +12,7 @@ export default function NewAutomationPage() {
   const [saving, setSaving] = useState(false)
   const [userPlan, setUserPlan] = useState("free")
   const [workspaces, setWorkspaces] = useState<any[]>([])
+  const [showMobilePreview, setShowMobilePreview] = useState(false)
 
   // Form state
   const [name, setName] = useState("")
@@ -132,7 +133,7 @@ export default function NewAutomationPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-7 sm:px-8">
+    <div className="mx-auto w-full max-w-5xl px-5 pt-7 pb-32 sm:px-8">
       {/* Header */}
       <div className="flex items-center gap-4 mb-8">
         <Link href="/dashboard/automations" className="size-9 flex items-center justify-center rounded-lg border border-border hover:bg-secondary transition-colors">
@@ -471,72 +472,64 @@ export default function NewAutomationPage() {
         </div>
 
         {/* Right: Phone Preview */}
-        <div className="hidden lg:block">
-          <div className="sticky top-8">
-            <p className="text-xs font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Preview</p>
-            <div className="phone-mockup mx-auto">
-              <div className="phone-notch" />
-              <div className="p-4">
-                <div className="flex items-center gap-3 pb-3 border-b border-border">
-                  <div className="size-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500" />
-                  <div>
-                    <p className="text-xs font-semibold">{workspaces.find(w => w.id === workspaceId)?.ig_username || "your_brand"}</p>
-                    <p className="text-[10px] text-muted-foreground">Active now</p>
-                  </div>
-                </div>
-                <div className="mt-4 space-y-3">
-                  {/* User comment */}
-                  <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary text-primary-foreground px-3.5 py-2.5 text-[11px]">
-                      💬 &ldquo;{triggerType === "any" ? "Loved this! Amazing reel 🔥" : (keywords.split(",")[0]?.trim() || "LINK")}&rdquo;
-                    </div>
-                  </div>
-
-                  {/* Follow gate */}
-                  {requireFollow && (
-                    <div className="flex justify-start">
-                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-[11px]">
-                        <p className="font-medium mb-1">Before you lose me 🔒</p>
-                        <p className="text-muted-foreground text-[10px]">Follow to unlock this content!</p>
-                        <div className="mt-2 flex gap-1.5">
-                          <span className="rounded-md bg-primary/20 text-primary px-2 py-1 text-[9px] font-medium">Follow</span>
-                          <span className="rounded-md bg-primary/20 text-primary px-2 py-1 text-[9px] font-medium">I Followed ✅</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Bot response */}
-                  <div className="flex justify-start">
-                    <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary text-secondary-foreground px-3.5 py-2.5 text-[11px] leading-relaxed">
-                      {responseMessage || "Your automated message will appear here..."}
-                    </div>
-                  </div>
-
-                  {/* Link */}
-                  {includeLink && linkUrl && (
-                    <div className="flex justify-start">
-                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-[11px]">
-                        🔗 <span className="text-primary underline">{linkUrl}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Follow-up preview */}
-                  {followUpSteps.map((step, i) => (
-                    <div key={i} className="flex justify-start opacity-60">
-                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3.5 py-2.5 text-[11px]">
-                        <p className="text-[9px] text-muted-foreground mb-1">⏰ {step.delay_minutes >= 60 ? `${step.delay_minutes / 60}h` : `${step.delay_minutes}m`} later</p>
-                        {step.message || "Follow-up message..."}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+        <div className="hidden lg:block lg:sticky lg:top-6 lg:self-start">
+          <div className="flex items-center justify-between mb-3 px-1">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Live Preview</p>
+            <span className="text-[10px] text-muted-foreground/80 bg-secondary/80 px-2 py-0.5 rounded-full font-medium">Interactive</span>
           </div>
+          <PhonePreview
+            username={workspaces.find(w => w.id === workspaceId)?.ig_username || "your_brand"}
+            triggerType={triggerType}
+            keywords={keywords}
+            requireFollow={requireFollow}
+            responseMessage={responseMessage}
+            includeLink={includeLink}
+            linkUrl={linkUrl}
+            followUpSteps={followUpSteps}
+          />
         </div>
       </div>
+
+      {/* Mobile Floating Preview Button */}
+      <div className="lg:hidden fixed bottom-20 right-5 z-30">
+        <button
+          type="button"
+          onClick={() => setShowMobilePreview(true)}
+          className="flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-4 py-2.5 shadow-xl text-xs font-semibold hover:scale-105 active:scale-95 transition-all glow-primary"
+        >
+          <Eye className="size-4" />
+          <span>Preview</span>
+        </button>
+      </div>
+
+      {/* Mobile Preview Modal */}
+      {showMobilePreview && (
+        <div className="fixed inset-0 z-50 lg:hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+          <div className="relative w-full max-w-xs flex flex-col items-center max-h-[90vh]">
+            <div className="w-full flex items-center justify-between mb-3 px-2">
+              <p className="text-xs font-semibold text-white uppercase tracking-wider">Live Preview</p>
+              <button
+                type="button"
+                onClick={() => setShowMobilePreview(false)}
+                className="size-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                aria-label="Close preview"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <PhonePreview
+              username={workspaces.find(w => w.id === workspaceId)?.ig_username || "your_brand"}
+              triggerType={triggerType}
+              keywords={keywords}
+              requireFollow={requireFollow}
+              responseMessage={responseMessage}
+              includeLink={includeLink}
+              linkUrl={linkUrl}
+              followUpSteps={followUpSteps}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Save bar */}
       <div className="fixed bottom-0 left-0 right-0 md:left-64 border-t border-border bg-background/95 backdrop-blur-sm px-6 py-4 z-40">
@@ -557,3 +550,103 @@ export default function NewAutomationPage() {
     </div>
   )
 }
+
+function PhonePreview({
+  username,
+  triggerType,
+  keywords,
+  requireFollow,
+  responseMessage,
+  includeLink,
+  linkUrl,
+  followUpSteps,
+}: {
+  username: string
+  triggerType: string
+  keywords: string
+  requireFollow: boolean
+  responseMessage: string
+  includeLink: boolean
+  linkUrl: string
+  followUpSteps: Array<{ delay_minutes: number; message: string }>
+}) {
+  return (
+    <div className="phone-mockup mx-auto">
+      <div className="phone-notch shrink-0" />
+
+      {/* Instagram Header (pinned at top of phone) */}
+      <div className="px-3.5 pt-2 pb-2.5 border-b border-border/80 shrink-0 bg-card/95 backdrop-blur-sm">
+        <div className="flex items-center gap-2.5">
+          <div className="size-7 rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 shrink-0 ring-1 ring-white/10" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold truncate leading-tight">{username}</p>
+            <p className="text-[10px] text-muted-foreground leading-tight flex items-center gap-1 mt-0.5">
+              <span className="size-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" /> Active now
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Chat messages area - SCROLLABLE with smooth thin scrollbar */}
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 phone-messages-scroll">
+        {/* User comment */}
+        <div className="flex justify-end">
+          <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary text-primary-foreground px-3 py-2 text-[11px] shadow-sm">
+            💬 &ldquo;{triggerType === "any" ? "Loved this! Amazing reel 🔥" : (keywords.split(",")[0]?.trim() || "LINK")}&rdquo;
+          </div>
+        </div>
+
+        {/* Follow gate */}
+        {requireFollow && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-secondary border border-border/50 px-3 py-2 text-[11px] shadow-sm">
+              <p className="font-medium mb-1 flex items-center gap-1">Before you lose me 🔒</p>
+              <p className="text-muted-foreground text-[10px] leading-snug">Follow to unlock this content!</p>
+              <div className="mt-2 flex gap-1.5">
+                <span className="rounded-md bg-primary/20 text-primary px-2 py-0.5 text-[9px] font-medium">Follow</span>
+                <span className="rounded-md bg-primary/20 text-primary px-2 py-0.5 text-[9px] font-medium">I Followed ✅</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bot response */}
+        <div className="flex justify-start">
+          <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-secondary text-secondary-foreground px-3 py-2 text-[11px] leading-relaxed break-words whitespace-pre-wrap shadow-sm">
+            {responseMessage || "Your automated message will appear here..."}
+          </div>
+        </div>
+
+        {/* Link */}
+        {includeLink && linkUrl && (
+          <div className="flex justify-start">
+            <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-secondary border border-primary/20 px-3 py-2 text-[11px] shadow-sm">
+              🔗 <span className="text-primary underline break-all">{linkUrl}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Follow-up preview */}
+        {followUpSteps.map((step, i) => (
+          <div key={i} className="flex justify-start opacity-75">
+            <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-secondary/80 border border-border/40 px-3 py-2 text-[11px] shadow-sm">
+              <p className="text-[9px] text-muted-foreground mb-1 font-medium">
+                ⏰ {step.delay_minutes >= 60 ? `${step.delay_minutes / 60}h` : `${step.delay_minutes}m`} later
+              </p>
+              <p className="break-words whitespace-pre-wrap text-[11px]">{step.message || "Follow-up message..."}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Instagram DM input mockup at bottom of phone */}
+      <div className="px-3 py-2 border-t border-border/60 shrink-0 bg-card/90">
+        <div className="flex items-center gap-2 rounded-full bg-secondary/70 px-3 py-1.5 text-[11px] text-muted-foreground">
+          <span className="truncate flex-1">Message...</span>
+          <Send className="size-3 text-muted-foreground/60 shrink-0" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
