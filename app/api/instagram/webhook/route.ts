@@ -67,6 +67,29 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Determine if webhook is actionable (not just echos or deliveries)
+    let hasActionableEvent = false
+    if (body.entry) {
+      for (const entry of body.entry) {
+        if (entry.changes) {
+          for (const change of entry.changes) {
+            if (change.field === "comments") hasActionableEvent = true
+          }
+        }
+        if (entry.messaging) {
+          for (const msg of entry.messaging) {
+            if (msg.message && !msg.message.is_echo) hasActionableEvent = true
+            if (msg.postback) hasActionableEvent = true
+          }
+        }
+      }
+    }
+
+    if (!hasActionableEvent) {
+      console.log("[webhook] Only echos/deliveries found, ignoring to save QStash and DB costs.")
+      return NextResponse.json({ ok: true })
+    }
+
     // Always log the event to Supabase webhook_events first
     const { supabaseAdmin } = await import("@/lib/supabase/admin")
     const { error: insertError } = await supabaseAdmin.from("webhook_events").insert({
