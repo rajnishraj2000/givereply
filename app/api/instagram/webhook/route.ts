@@ -91,7 +91,10 @@ export async function POST(request: NextRequest) {
     if (hasQstash) {
       try {
         const { Client } = await import("@upstash/qstash")
-        const qstash = new Client({ token: process.env.QSTASH_TOKEN! })
+        const qstash = new Client({ 
+          token: process.env.QSTASH_TOKEN!,
+          baseUrl: process.env.QSTASH_URL // Allows using regional endpoints like eu-central-1
+        })
         const qstashUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/process-webhook`
         console.log("[webhook] Forwarding to QStash:", qstashUrl)
         await qstash.publishJSON({
