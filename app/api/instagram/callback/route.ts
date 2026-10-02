@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
 
     // First attempt: /me with full fields
     try {
-      const profileRes = await fetch(`https://graph.instagram.com/me?fields=id,username,name,profile_picture_url&access_token=${encodeURIComponent(longToken)}`)
+      const profileRes = await fetch(`https://graph.instagram.com/me?fields=id,username,name,profile_picture_url,user_id&access_token=${encodeURIComponent(longToken)}`)
       profileData = await profileRes.json()
       console.log("[ig-callback] Step 3 /me response:", JSON.stringify(profileData))
     } catch (e) {
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     if (!profileData.id && profileData.error) {
       console.warn("[ig-callback] Retrying /me with basic fields...")
       try {
-        const basicRes = await fetch(`https://graph.instagram.com/me?fields=id,username&access_token=${encodeURIComponent(longToken)}`)
+        const basicRes = await fetch(`https://graph.instagram.com/me?fields=id,username,user_id&access_token=${encodeURIComponent(longToken)}`)
         profileData = await basicRes.json()
         console.log("[ig-callback] Step 3 /me basic response:", JSON.stringify(profileData))
       } catch (e) {
@@ -89,7 +89,9 @@ export async function GET(request: NextRequest) {
       } catch (e) {}
     }
 
-    const finalIgUserId = profileData.id || igUserId
+    // We MUST use the Global Business ID (user_id) if available, because Webhooks use the Global ID.
+    // If not available, fallback to the App-Scoped ID (id).
+    const finalIgUserId = profileData.user_id || profileData.id || igUserId
     if (!finalIgUserId) {
       console.error("[ig-callback] No profile ID found:", JSON.stringify(profileData))
       return NextResponse.redirect(new URL(`/dashboard/accounts?error=no_ig_account&detail=${encodeURIComponent(JSON.stringify(profileData))}`, request.url))
