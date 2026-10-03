@@ -1,28 +1,22 @@
 import { NextResponse } from "next/server"
-import { supabaseAdmin } from "@/lib/supabase/admin"
 import { processInstagramWebhook } from "@/lib/webhook-processor"
+import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 
 export const runtime = 'edge'
 
-export async function POST(req: Request) {
+async function handler(req: Request) {
   try {
     const body = await req.json()
-
-    // Log the webhook event
-    await supabaseAdmin.from("webhook_events").insert({
-      event_type: body.object || "instagram",
-      payload: body,
-      processed: false,
-    })
+    console.log("[qstash] 🚀 Received webhook from QStash:", JSON.stringify(body).slice(0, 100))
 
     const result = await processInstagramWebhook(body)
 
-    // Mark event as processed
-    await supabaseAdmin.from("webhook_events").update({ processed: true }).eq("payload->>object", "instagram")
-
     return NextResponse.json({ success: true, result })
   } catch (error) {
-    console.error("[qstash] Process error:", error)
+    console.error("[qstash] ❌ Process error:", error)
     return NextResponse.json({ error: "Processing failed" }, { status: 500 })
   }
 }
+
+// Wrap the handler with QStash signature verification for security
+export const POST = verifySignatureAppRouter(handler)
