@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { Logo } from "@/components/logo"
 import { useRouter } from "next/navigation"
 import { Send, ArrowRight, Loader2, Eye, EyeOff, Shield, Check, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -125,9 +126,7 @@ export default function SignupPage() {
     <div className="glass-card p-8 sm:p-10 animate-slide-up">
       {/* Logo */}
       <div className="flex items-center gap-2.5 mb-8">
-        <div className="size-10 rounded-xl bg-primary flex items-center justify-center">
-          <Send className="size-[18px] text-primary-foreground" />
-        </div>
+        <Logo className="size-10" />
         <span className="text-xl font-bold tracking-tight">GiveReply</span>
       </div>
 

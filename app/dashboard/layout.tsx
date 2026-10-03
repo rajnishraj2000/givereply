@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { Logo } from "@/components/logo"
 import { usePathname } from "next/navigation"
 import { useState, useEffect } from "react"
 import {
@@ -39,9 +40,7 @@ function Sidebar({ user, collapsed, onToggle }: SidebarProps) {
       {/* Logo */}
       <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
         <Link href="/dashboard" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="size-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-            <Send className="size-4 text-primary-foreground" />
-          </div>
+          <Logo className="size-8" />
           {!collapsed && <span className="text-base font-bold tracking-tight text-foreground">GiveReply</span>}
         </Link>
         <button onClick={onToggle} className="hidden md:flex size-7 items-center justify-center rounded-md hover:bg-sidebar-accent transition-colors">

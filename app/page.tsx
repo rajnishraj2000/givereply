@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import { Logo } from "@/components/logo"
 import {
   MessageSquare, Zap, Shield, Users, BarChart3, Crown, Check, ChevronDown,
   ChevronRight, ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star
@@ -102,9 +103,7 @@ export default function LandingPage() {
       <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
         <div className="mx-auto max-w-7xl flex items-center justify-between px-6 h-16">
           <Link href="/" className="flex items-center gap-2">
-            <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-              <Send className="size-4 text-primary-foreground" />
-            </div>
+            <Logo className="size-8" />
             <span className="text-lg font-bold tracking-tight">GiveReply</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
@@ -368,9 +367,7 @@ export default function LandingPage() {
           <div className="grid sm:grid-cols-4 gap-8">
             <div className="sm:col-span-2">
               <div className="flex items-center gap-2 mb-4">
-                <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-                  <Send className="size-4 text-primary-foreground" />
-                </div>
+                <Logo className="size-8" />
                 <span className="text-lg font-bold">GiveReply</span>
               </div>
               <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
