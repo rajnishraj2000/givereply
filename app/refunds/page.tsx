@@ -19,7 +19,7 @@ export default function RefundPage() {
         </ul>
 
         <h3 className="text-xl font-bold text-foreground mt-8 mb-4">3. How to Cancel Your Subscription</h3>
-        <p>To cancel your subscription, simply navigate to the Billing section in your dashboard and click "Cancel Subscription", or contact our support team at support@givereply.com.</p>
+        <p>To cancel your subscription, simply navigate to the Billing section in your dashboard and click "Cancel Subscription", or contact our support team at givereplysupport@gmail.com.</p>
         
         <h3 className="text-xl font-bold text-foreground mt-8 mb-4">4. Abuse of Refunds</h3>
         <p>We reserve the right to deny refunds to users who repeatedly subscribe and cancel to abuse the policy. Such accounts may also be subject to suspension.</p>
@@ -28,7 +28,7 @@ export default function RefundPage() {
           <h3 className="text-lg font-bold text-foreground mb-4">Contact Us</h3>
           <p className="mb-2">If you have any questions about our Returns and Refunds Policy, please contact us:</p>
           <ul className="space-y-2">
-            <li><strong>By email:</strong> support@givereply.com</li>
+            <li><strong>By email:</strong> givereplysupport@gmail.com</li>
           </ul>
         </div>
       </div>

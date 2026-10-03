@@ -391,7 +391,7 @@ export default function LandingPage() {
                 <li><Link href="/terms" className="hover:text-foreground transition-colors">Terms & Conditions</Link></li>
                 <li><Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
                 <li><Link href="/refunds" className="hover:text-foreground transition-colors">Refund Policy</Link></li>
-                <li><a href="mailto:support@givereply.com" className="hover:text-foreground transition-colors">Contact Us</a></li>
+                <li><a href="mailto:givereplysupport@gmail.com" className="hover:text-foreground transition-colors">Contact Us</a></li>
               </ul>
             </div>
           </div>
