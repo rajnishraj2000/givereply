@@ -20,6 +20,9 @@ export const metadata: Metadata = {
     description: "Turn every comment into a conversation. Automate Instagram DMs and grow on autopilot.",
     type: "website",
   },
+  icons: {
+    icon: "/logo.png",
+  },
 }
 
 const themeBootstrap = `
