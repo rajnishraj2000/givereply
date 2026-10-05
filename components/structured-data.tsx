@@ -13,11 +13,9 @@ export function OrganizationSchema() {
     email: "givereplysupport@gmail.com",
     foundingDate: "2026",
     sameAs: [
-      // Add your social profiles here as you create them — this builds your "entity" in AI/Google
-      // "https://twitter.com/givereply",
-      // "https://www.linkedin.com/company/givereply",
-      // "https://www.instagram.com/givereplys",
-      // "https://github.com/rajnishraj2000/givereply",
+      "https://x.com/GiveReplys",
+      "https://www.instagram.com/givereplys/",
+      "https://github.com/rajnishraj2000/givereply",
     ],
   }
 
