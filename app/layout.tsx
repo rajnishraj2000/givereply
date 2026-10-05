@@ -4,6 +4,10 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://givereply.com"),
+  alternates: {
+    canonical: "/",
+  },
   title: "GiveReply — Instagram DM Automation for Creators",
   description:
     "Automate Instagram DMs when followers comment on your posts. Convert comments into leads, sales, and followers — on autopilot. Free forever for 1000 DMs/month.",
@@ -18,10 +22,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: "GiveReply — Instagram DM Automation for Creators",
     description: "Turn every comment into a conversation. Automate Instagram DMs and grow on autopilot.",
+    url: "https://givereply.com",
+    siteName: "GiveReply",
     type: "website",
   },
-  icons: {
-    icon: "/logo.png",
+  robots: {
+    index: true,
+    follow: true,
   },
 }
 

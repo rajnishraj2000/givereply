@@ -1,3 +1,13 @@
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Privacy Policy — GiveReply",
+  description: "Learn how GiveReply collects, uses, and safeguards your data and Instagram credentials.",
+  alternates: {
+    canonical: "/privacy",
+  },
+}
+
 export default function PrivacyPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8 sm:py-20 text-foreground">

@@ -1,3 +1,13 @@
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Terms and Conditions — GiveReply",
+  description: "Read the terms and conditions for using GiveReply's Instagram automation service.",
+  alternates: {
+    canonical: "/terms",
+  },
+}
+
 export default function TermsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8 sm:py-20 text-foreground">

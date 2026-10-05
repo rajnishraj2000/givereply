@@ -1,3 +1,13 @@
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Return and Refund Policy — GiveReply",
+  description: "Read GiveReply's return and refund policy for Free and Pro subscription plans.",
+  alternates: {
+    canonical: "/refunds",
+  },
+}
+
 export default function RefundPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8 sm:py-20 text-foreground">
