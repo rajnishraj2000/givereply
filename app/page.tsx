@@ -7,6 +7,7 @@ import {
   MessageSquare, Zap, Shield, Users, BarChart3, Crown, Check, ChevronDown,
   ChevronRight, ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star
 } from "lucide-react"
+import { FAQPageSchema } from "@/components/structured-data"
 
 /* ─────────────── Animated Counter ─────────────── */
 function Counter({ target, suffix = "" }: { target: number; suffix?: string }) {
@@ -99,6 +100,7 @@ function PhoneMockup() {
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background overflow-hidden">
+      <FAQPageSchema />
       {/* ━━━━━ Navbar ━━━━━ */}
       <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
         <div className="mx-auto max-w-7xl flex items-center justify-between px-6 h-16">

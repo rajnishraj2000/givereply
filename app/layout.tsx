@@ -2,33 +2,63 @@ import type React from "react"
 import type { Metadata } from "next"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { OrganizationSchema, SoftwareApplicationSchema, WebSiteSchema } from "@/components/structured-data"
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://givereply.com"),
   alternates: {
     canonical: "/",
   },
-  title: "GiveReply — Instagram DM Automation for Creators",
+  title: {
+    default: "GiveReply — Instagram DM Automation for Creators & Businesses",
+    template: "%s | GiveReply",
+  },
   description:
-    "Automate Instagram DMs when followers comment on your posts. Convert comments into leads, sales, and followers — on autopilot. Free forever for 1000 DMs/month.",
+    "Automate Instagram DMs when followers comment on your posts. The best ManyChat alternative for Indian creators — convert comments into leads, sales, and followers on autopilot. Free forever for 1,000 DMs/month. Flat-rate pricing, no per-contact fees.",
   keywords: [
     "instagram dm automation",
     "comment to dm",
     "instagram auto reply",
     "manychat alternative",
+    "manychat alternative india",
     "instagram automation tool",
     "instagram growth",
+    "instagram comment automation",
+    "instagram dm bot",
+    "comment to dm automation",
+    "instagram marketing tool india",
+    "instagram lead generation",
+    "best instagram dm automation",
+    "free instagram automation",
+    "givereply",
   ],
   openGraph: {
-    title: "GiveReply — Instagram DM Automation for Creators",
-    description: "Turn every comment into a conversation. Automate Instagram DMs and grow on autopilot.",
+    title: "GiveReply — Instagram DM Automation for Creators & Businesses",
+    description: "Turn every comment into a conversation. Automate Instagram DMs and grow on autopilot. Free for 1,000 DMs/month. The #1 ManyChat alternative for India.",
     url: "https://givereply.com",
     siteName: "GiveReply",
+    locale: "en_IN",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "GiveReply — Instagram DM Automation for Creators",
+    description: "Turn every comment into a conversation. Automate Instagram DMs and grow on autopilot. Free forever.",
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  verification: {
+    // Add your Google Search Console verification code here
+    // google: "your-verification-code",
   },
 }
 
@@ -60,6 +90,9 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+        <OrganizationSchema />
+        <SoftwareApplicationSchema />
+        <WebSiteSchema />
       </head>
       <body
         className={`${inter.className} antialiased bg-background text-foreground`}
