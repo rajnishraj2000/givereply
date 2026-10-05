@@ -60,6 +60,11 @@ export const metadata: Metadata = {
     // Add your Google Search Console verification code here
     // google: "your-verification-code",
   },
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
 }
 
 const themeBootstrap = `
