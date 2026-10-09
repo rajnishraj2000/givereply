@@ -70,6 +70,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // --- FIX #1 & #3: Markdown Content Negotiation (Agentic readiness) ---
+  if (request.headers.get("accept")?.includes("text/markdown")) {
+    const url = request.nextUrl.clone()
+    url.pathname = "/api/agent"
+    url.searchParams.set("path", request.nextUrl.pathname)
+    return NextResponse.rewrite(url)
+  }
+
   // Add security headers to all responses
   supabaseResponse.headers.set("X-Content-Type-Options", "nosniff")
   supabaseResponse.headers.set("X-Frame-Options", "DENY")
@@ -81,14 +89,12 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*",
-    "/login",
-    "/signup",
-    "/api/billing/:path*",
-    "/api/automations/:path*",
-    "/api/contacts/:path*",
-    "/api/logs/:path*",
-    "/api/instagram/connect",
-    "/api/auth/delete-account",
+    /*
+     * Match all request paths except for the ones starting with:
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico, sitemap.xml, robots.txt, etc.
+     */
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|icon.png|apple-icon.png|llms.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }
