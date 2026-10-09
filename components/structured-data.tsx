@@ -11,15 +11,6 @@ export function OrganizationSchema() {
     description:
       "GiveReply is an Instagram DM automation platform that lets creators and businesses automatically send Direct Messages when followers comment keywords on posts and Reels.",
     email: "givereplysupport@gmail.com",
-    contactPoint: {
-      "@type": "ContactPoint",
-      email: "givereplysupport@gmail.com",
-      contactType: "customer support",
-    },
-    address: {
-      "@type": "PostalAddress",
-      addressCountry: "IN",
-    },
     foundingDate: "2026",
     sameAs: [
       "https://x.com/GiveReplys",

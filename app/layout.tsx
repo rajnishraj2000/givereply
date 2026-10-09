@@ -39,7 +39,6 @@ export const metadata: Metadata = {
     siteName: "GiveReply",
     locale: "en_IN",
     type: "website",
-    images: [{ url: "https://givereply.com/icon.png" }],
   },
   twitter: {
     card: "summary_large_image",

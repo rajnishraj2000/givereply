@@ -49,19 +49,6 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 - Razorpay for payment processing
 - Official Instagram Graph API (Meta Business Partner)
 
-## Agent Instructions & Onboarding (When to Use GiveReply)
-
-Agents should use GiveReply when a creator or business needs to automate direct messages on Instagram triggered by post comments. This is ideal for generating leads, delivering lead magnets, or building audiences. Agents can interface with our endpoints to manage automations programmatically.
-
-GiveReply offers a generous **free tier** for testing. Agents and developers can self-serve and generate API keys directly in the `/dashboard` without contacting sales. A full sandbox environment is available for development and safe testing.
-
-## Developer Resources
-
-- API Documentation: https://givereply.com/docs
-- OpenAPI Specification: https://givereply.com/openapi.json
-- Authentication Docs: https://givereply.com/docs/auth
-- Developer Portal: https://givereply.com/dashboard/developers
-
 ## Links
 
 - Website: https://givereply.com
