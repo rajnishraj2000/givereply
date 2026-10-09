@@ -4,39 +4,64 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
-        // Allow all search engines and AI crawlers
+        // General rule: Catch-all for any remaining bots not explicitly listed
         userAgent: "*",
         allow: "/",
         disallow: ["/dashboard/", "/api/"],
       },
+      // --------------------------------------------------
+      // Traditional Search Engines & Social Media Crawlers
+      // --------------------------------------------------
       {
-        // Explicitly allow Google's AI crawler
+        userAgent: [
+          "Googlebot",          // Google Search
+          "Slurp",              // Yahoo Search
+          "DuckDuckBot",        // DuckDuckGo
+          "Baiduspider",        // Baidu (China)
+          "YandexBot",          // Yandex (Russia)
+          "Applebot",           // Apple Search/Siri
+          "facebookexternalhit",// Facebook & Instagram link previews
+          "Twitterbot",         // Twitter (X) link previews
+          "LinkedInBot",        // LinkedIn link previews
+        ],
+        allow: "/",
+      },
+      // --------------------------------------------------
+      // AI Search & Assistant Bots (High Priority for AEO)
+      // These bots provide real-time answers with citations.
+      // --------------------------------------------------
+      {
+        // OpenAI Search (SearchGPT) and ChatGPT User requests
+        userAgent: ["OAI-SearchBot", "ChatGPT-User"],
+        allow: "/",
+      },
+      {
+        // Anthropic Claude Search and User requests
+        userAgent: ["Claude-SearchBot", "Claude-User"],
+        allow: "/",
+      },
+      {
+        // Google AI Overviews and Gemini
         userAgent: "Google-Extended",
         allow: "/",
       },
       {
-        // Explicitly allow ChatGPT's crawler
-        userAgent: "ChatGPT-User",
-        allow: "/",
-      },
-      {
-        // Explicitly allow GPTBot (OpenAI)
-        userAgent: "GPTBot",
-        allow: "/",
-      },
-      {
-        // Explicitly allow Anthropic's Claude
-        userAgent: "anthropic-ai",
-        allow: "/",
-      },
-      {
-        // Explicitly allow Perplexity's crawler
+        // Perplexity AI
         userAgent: "PerplexityBot",
         allow: "/",
       },
       {
-        // Explicitly allow Bing's AI crawler
+        // Microsoft Copilot / Bing AI
         userAgent: "Bingbot",
+        allow: "/",
+      },
+      // --------------------------------------------------
+      // AI Model Training Bots
+      // Allowed to ensure GiveReply is part of future LLM knowledge cutoffs.
+      // --------------------------------------------------
+      {
+        // OpenAI, Anthropic, and Common Crawl training bots
+        userAgent: ["GPTBot", "ClaudeBot", "anthropic-ai", "CCBot"],
         allow: "/",
       },
     ],
