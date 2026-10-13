@@ -217,12 +217,12 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
   const mediaId = change.value.media?.id
 
   if (!senderId) return
-  if (senderId === webhookId || workspaceIgUserIds.has(senderId)) {
-    console.log(`[processor] ❌ Comment is from page owner or registered workspace account, skipping`)
+  if (senderId === webhookId || senderId === workspace.ig_user_id) {
+    console.log(`[processor] ❌ Comment is from page owner itself, skipping`)
     return
   }
-  if (senderUsername && workspaceUsernames.has(senderUsername.toLowerCase())) {
-    console.log(`[processor] ❌ Comment is from registered workspace username (@${senderUsername}), skipping`)
+  if (senderUsername && senderUsername.toLowerCase() === workspace.ig_username?.toLowerCase()) {
+    console.log(`[processor] ❌ Comment is from page owner itself (@${senderUsername}), skipping`)
     return
   }
 
@@ -642,7 +642,7 @@ export async function processInstagramWebhook(body: any) {
       for (const event of entry.messaging) {
         if (event.read || event.delivery || event.message?.is_echo) continue
         const senderId = event.sender?.id
-        if (!senderId || senderId === ctx.webhookId || ctx.workspaceIgUserIds.has(senderId)) continue
+        if (!senderId || senderId === ctx.webhookId || senderId === ctx.workspace.ig_user_id) continue
 
         if (event.postback) {
           await handlePostbackEvent(event, ctx)
