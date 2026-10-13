@@ -302,6 +302,31 @@ export async function processInstagramWebhook(body: any) {
 
                 const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
                 await logMessage(workspace.id, automation.id, senderId, "postback_unlock", "I Followed! ✅", message, result.ok ? "sent" : "failed")
+
+                // Schedule follow-ups now that user has interacted and 24h window is open
+                if (result.ok && automation.follow_up_steps && Array.isArray(automation.follow_up_steps) && automation.follow_up_steps.length > 0 && process.env.QSTASH_TOKEN && process.env.QSTASH_TOKEN !== "xxx") {
+                  try {
+                    const { Client } = await import("@upstash/qstash")
+                    const qstash = new Client({ token: process.env.QSTASH_TOKEN })
+                    for (const step of automation.follow_up_steps) {
+                      if (!step.message || !step.delay_minutes) continue
+                      await qstash.publishJSON({
+                        url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/send-followup`,
+                        body: {
+                          workspace_id: workspace.id,
+                          recipient_id: senderId,
+                          message: step.message,
+                          access_token: workspace.ig_access_token,
+                          automation_id: automation.id,
+                          user_plan: userPlan,
+                        },
+                        delay: step.delay_minutes * 60,
+                      })
+                    }
+                  } catch (qErr) {
+                    console.warn("[processor] Failed to schedule follow-up via QStash on postback unlock:", qErr)
+                  }
+                }
               } else {
                 const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then tap "I Followed! ✅" above to unlock your link.`
                 const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
@@ -345,6 +370,30 @@ export async function processInstagramWebhook(body: any) {
 
                 const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
                 await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_unlock", messageText, message, result.ok ? "sent" : "failed")
+
+                if (result.ok && followGatedAuto.follow_up_steps && Array.isArray(followGatedAuto.follow_up_steps) && followGatedAuto.follow_up_steps.length > 0 && process.env.QSTASH_TOKEN && process.env.QSTASH_TOKEN !== "xxx") {
+                  try {
+                    const { Client } = await import("@upstash/qstash")
+                    const qstash = new Client({ token: process.env.QSTASH_TOKEN })
+                    for (const step of followGatedAuto.follow_up_steps) {
+                      if (!step.message || !step.delay_minutes) continue
+                      await qstash.publishJSON({
+                        url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/send-followup`,
+                        body: {
+                          workspace_id: workspace.id,
+                          recipient_id: senderId,
+                          message: step.message,
+                          access_token: workspace.ig_access_token,
+                          automation_id: followGatedAuto.id,
+                          user_plan: userPlan,
+                        },
+                        delay: step.delay_minutes * 60,
+                      })
+                    }
+                  } catch (qErr) {
+                    console.warn("[processor] Failed to schedule follow-up via QStash on DM reply unlock:", qErr)
+                  }
+                }
                 continue
               }
             } else {

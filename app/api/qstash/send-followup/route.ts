@@ -21,6 +21,18 @@ export async function POST(req: Request) {
 
     const result = await sendTextDM(access_token, { id: recipient_id }, finalMessage)
 
+    // Format error message cleanly if failed
+    let errorMessage: string | null = null
+    if (result.error) {
+      if (result.error?.code === 10 || result.error?.error_subcode === 2534022) {
+        errorMessage = "Recipient has not replied in DM yet (Meta 24h messaging window not open)"
+      } else if (typeof result.error === "object") {
+        errorMessage = result.error.message || JSON.stringify(result.error)
+      } else {
+        errorMessage = String(result.error)
+      }
+    }
+
     // Log the follow-up
     if (workspace_id) {
       await supabaseAdmin.from("message_logs").insert({
@@ -31,7 +43,7 @@ export async function POST(req: Request) {
         message_sent: finalMessage,
         status: result.ok ? "sent" : "failed",
         sent_at: result.ok ? new Date().toISOString() : null,
-        error_message: result.error ? String(result.error) : null,
+        error_message: errorMessage,
       })
 
       // Update DM count
@@ -41,7 +53,7 @@ export async function POST(req: Request) {
           if (rpcError) throw rpcError
         } catch {
           // Fallback: direct update
-          const { data } = await supabaseAdmin.from("workspaces").select("dm_count_month").eq("id", workspace_id).single()
+          const { data } = await supabaseAdmin.from("workspaces").select("dm_count_month").eq("id", workspace_id).maybeSingle()
           if (data) {
             await supabaseAdmin.from("workspaces").update({ dm_count_month: (data.dm_count_month || 0) + 1 }).eq("id", workspace_id)
           }
