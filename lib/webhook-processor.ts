@@ -86,6 +86,11 @@ export async function processInstagramWebhook(body: any) {
 
     console.log(`[processor] ✅ Found workspace: ${workspace.id} (@${workspace.ig_username}) ig_user_id: ${workspace.ig_user_id}`)
 
+    // Query all workspace IG user IDs and usernames to prevent bot loops between connected accounts
+    const { data: allWorkspaces } = await supabaseAdmin.from("workspaces").select("ig_user_id, ig_username")
+    const workspaceIgUserIds = new Set(allWorkspaces?.map(w => w.ig_user_id).filter(Boolean))
+    const workspaceUsernames = new Set(allWorkspaces?.map(w => w.ig_username?.toLowerCase()).filter(Boolean))
+
     // Get user plan safely (auto-downgrades expired Pro subscriptions)
     const userPlan = await syncUserPlan(workspace.user_id)
     const dmLimit = userPlan === "pro" ? 0 : 1000
@@ -135,8 +140,12 @@ export async function processInstagramWebhook(body: any) {
           console.log(`[processor] ❌ No senderId in comment, skipping`)
           continue
         }
-        if (senderId === webhookId) {
-          console.log(`[processor] ❌ Comment is from the page owner itself (senderId === webhookId), skipping`)
+        if (senderId === webhookId || workspaceIgUserIds.has(senderId)) {
+          console.log(`[processor] ❌ Comment is from page owner or registered workspace account, skipping`)
+          continue
+        }
+        if (senderUsername && workspaceUsernames.has(senderUsername.toLowerCase())) {
+          console.log(`[processor] ❌ Comment is from registered workspace username (@${senderUsername}), skipping`)
           continue
         }
 
@@ -225,6 +234,20 @@ export async function processInstagramWebhook(body: any) {
             )
             console.log(`[processor] Follow gate card result:`, cardRes)
             await logMessage(workspace.id, match.id, senderId, "comment", commentText, "[Follow Gate Sent]", cardRes.ok ? "sent" : "failed")
+
+            // Mark contact with pending follow gate for this automation
+            const existingTags = contactRecord?.tags || []
+            const newTags = Array.from(new Set([...existingTags, "follow_gate_pending", `gate:${match.id}`]))
+            await supabaseAdmin.from("contacts").upsert({
+              workspace_id: workspace.id,
+              ig_user_id: senderId,
+              ig_username: senderUsername || contactRecord?.ig_username || null,
+              name: senderUsername || contactRecord?.name || null,
+              tags: newTags,
+              last_seen_at: new Date().toISOString(),
+              total_interactions: (contactRecord?.total_interactions || 0) + 1,
+            }, { onConflict: "workspace_id,ig_user_id" })
+
             continue
           }
         }
@@ -269,18 +292,21 @@ export async function processInstagramWebhook(body: any) {
         // Fetch existing contact to increment interactions
         const { data: existingContact } = await supabaseAdmin
           .from("contacts")
-          .select("id, total_interactions, ig_username, is_follower")
+          .select("id, total_interactions, ig_username, is_follower, tags")
           .eq("workspace_id", workspace.id)
           .eq("ig_user_id", senderId)
           .maybeSingle()
 
         // Upsert contact
+        const existingTags = existingContact?.tags || contactRecord?.tags || []
+        const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending"), `gate_unlocked:${match.id}`]))
         await supabaseAdmin.from("contacts").upsert({
           workspace_id: workspace.id,
           ig_user_id: senderId,
           ig_username: senderUsername || existingContact?.ig_username || null,
           name: senderUsername || existingContact?.ig_username || null,
           is_follower: isFollower !== null ? isFollower : (existingContact?.is_follower ?? null),
+          tags: newTags,
           last_seen_at: new Date().toISOString(),
           total_interactions: (existingContact?.total_interactions || 0) + 1,
         }, { onConflict: "workspace_id,ig_user_id" })
@@ -318,7 +344,7 @@ export async function processInstagramWebhook(body: any) {
       for (const event of entry.messaging) {
         if (event.read || event.delivery || event.message?.is_echo) continue
         const senderId = event.sender?.id
-        if (!senderId || senderId === webhookId) continue
+        if (!senderId || senderId === webhookId || workspaceIgUserIds.has(senderId)) continue
 
         // Handle POSTBACK (e.g. Follow Gate "I Followed! ✅")
         if (event.postback) {
@@ -341,10 +367,18 @@ export async function processInstagramWebhook(body: any) {
               console.log(`[processor] Postback follow check for ${senderId}:`, followCheck)
 
               if (followCheck.follows === true) {
-                // Update contact follower status
+                // Update contact follower status and mark gate unlocked
+                const { data: currentContact } = await supabaseAdmin
+                  .from("contacts")
+                  .select("tags")
+                  .eq("workspace_id", workspace.id)
+                  .eq("ig_user_id", senderId)
+                  .maybeSingle()
+                const existingTags = currentContact?.tags || []
+                const newTags = Array.from(new Set([...existingTags.filter(t => t !== "follow_gate_pending"), `gate_unlocked:${automation.id}`]))
                 await supabaseAdmin
                   .from("contacts")
-                  .update({ is_follower: true, last_seen_at: new Date().toISOString() })
+                  .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
                   .eq("workspace_id", workspace.id)
                   .eq("ig_user_id", senderId)
 
@@ -380,9 +414,23 @@ export async function processInstagramWebhook(body: any) {
                   }
                 }
               } else {
-                const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
-                const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
-                await logMessage(workspace.id, automation.id, senderId, "postback_failed", "I Followed! ✅", retryMsg, result.ok ? "sent" : "failed")
+                // Cooldown: Avoid duplicate failure warnings within 45 seconds
+                const { data: recentRetry } = await supabaseAdmin
+                  .from("message_logs")
+                  .select("id")
+                  .eq("workspace_id", workspace.id)
+                  .eq("automation_id", automation.id)
+                  .in("trigger_type", ["postback_failed", "dm_reply_not_following"])
+                  .gte("created_at", new Date(Date.now() - 45000).toISOString())
+                  .limit(1)
+
+                if (!recentRetry || recentRetry.length === 0) {
+                  const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
+                  const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
+                  await logMessage(workspace.id, automation.id, senderId, "postback_failed", "I Followed! ✅", retryMsg, result.ok ? "sent" : "failed")
+                } else {
+                  console.log(`[processor] ⏳ Sender ${senderId} already received a retry warning recently. Skipping duplicate.`)
+                }
               }
             }
           }
@@ -457,60 +505,97 @@ export async function processInstagramWebhook(body: any) {
         })
 
         if (!match) {
-          // Check if user is replying to a follow gate (e.g. typing "done", "followed", or replying in DM)
-          const followGatedAuto = automations.find(a => a.require_follow)
-          if (followGatedAuto) {
-            console.log(`[processor] Sender ${senderId} sent DM "${messageText}", checking follow status for gate on "${followGatedAuto.name}"...`)
-            const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
-            console.log(`[processor] Text reply follow check:`, followCheck)
+          // Check if user has a pending follow gate that needs unlocking
+          const hasPendingGate = dmContact?.tags?.includes("follow_gate_pending")
+          if (!hasPendingGate) {
+            console.log(`[processor] Sender ${senderId} sent non-keyword DM "${messageText}", but has no pending follow gate. Ignoring.`)
+            continue
+          }
 
-            if (followCheck.follows === true) {
-              const canSend = await canSendDMNow(workspace.id)
-              if (canSend) {
-                await supabaseAdmin
-                  .from("contacts")
-                  .update({ is_follower: true, last_seen_at: new Date().toISOString() })
-                  .eq("workspace_id", workspace.id)
-                  .eq("ig_user_id", senderId)
+          // Identify which automation is pending
+          const gateTag = dmContact?.tags?.find(t => t.startsWith("gate:"))
+          const gatedAutoId = gateTag ? gateTag.replace("gate:", "") : null
+          const followGatedAuto = gatedAutoId
+            ? automations.find(a => a.id === gatedAutoId)
+            : automations.find(a => a.require_follow)
 
-                let message = `🎉 Thanks for following!\n\n${followGatedAuto.response_message}`
-                if (followGatedAuto.include_link && followGatedAuto.link_url) message += `\n\n🔗 ${followGatedAuto.link_url}`
-                if (userPlan === "free") message += "\n\n— Powered by GiveReply"
+          if (!followGatedAuto) {
+            console.log(`[processor] No matching follow-gated automation found for pending contact ${senderId}. Skipping.`)
+            continue
+          }
 
-                const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
-                await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_unlock", messageText, message, result.ok ? "sent" : "failed")
+          // If user already unlocked this automation, do NOT re-send
+          if (dmContact?.tags?.includes(`gate_unlocked:${followGatedAuto.id}`)) {
+            console.log(`[processor] Sender ${senderId} already unlocked automation ${followGatedAuto.id}. Skipping duplicate send.`)
+            continue
+          }
 
-                if (result.ok && followGatedAuto.follow_up_steps && Array.isArray(followGatedAuto.follow_up_steps) && followGatedAuto.follow_up_steps.length > 0 && process.env.QSTASH_TOKEN && process.env.QSTASH_TOKEN !== "xxx") {
-                  try {
-                    const { Client } = await import("@upstash/qstash")
-                    const qstash = new Client({ token: process.env.QSTASH_TOKEN })
-                    for (const step of followGatedAuto.follow_up_steps) {
-                      if (!step.message || !step.delay_minutes) continue
-                      await qstash.publishJSON({
-                        url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/send-followup`,
-                        body: {
-                          workspace_id: workspace.id,
-                          recipient_id: senderId,
-                          message: step.message,
-                          access_token: workspace.ig_access_token,
-                          automation_id: followGatedAuto.id,
-                          user_plan: userPlan,
-                        },
-                        delay: step.delay_minutes * 60,
-                      })
-                    }
-                  } catch (qErr) {
-                    console.warn("[processor] Failed to schedule follow-up via QStash on DM reply unlock:", qErr)
+          console.log(`[processor] Sender ${senderId} sent DM "${messageText}" with pending gate for "${followGatedAuto.name}", checking follow status...`)
+          const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+          console.log(`[processor] Text reply follow check:`, followCheck)
+
+          if (followCheck.follows === true) {
+            const canSend = await canSendDMNow(workspace.id)
+            if (canSend) {
+              const existingTags = dmContact?.tags || []
+              const newTags = Array.from(new Set([...existingTags.filter(t => t !== "follow_gate_pending"), `gate_unlocked:${followGatedAuto.id}`]))
+              await supabaseAdmin
+                .from("contacts")
+                .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
+                .eq("workspace_id", workspace.id)
+                .eq("ig_user_id", senderId)
+
+              let message = `🎉 Thanks for following!\n\n${followGatedAuto.response_message}`
+              if (followGatedAuto.include_link && followGatedAuto.link_url) message += `\n\n🔗 ${followGatedAuto.link_url}`
+              if (userPlan === "free") message += "\n\n— Powered by GiveReply"
+
+              const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
+              await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_unlock", messageText, message, result.ok ? "sent" : "failed")
+
+              if (result.ok && followGatedAuto.follow_up_steps && Array.isArray(followGatedAuto.follow_up_steps) && followGatedAuto.follow_up_steps.length > 0 && process.env.QSTASH_TOKEN && process.env.QSTASH_TOKEN !== "xxx") {
+                try {
+                  const { Client } = await import("@upstash/qstash")
+                  const qstash = new Client({ token: process.env.QSTASH_TOKEN })
+                  for (const step of followGatedAuto.follow_up_steps) {
+                    if (!step.message || !step.delay_minutes) continue
+                    await qstash.publishJSON({
+                      url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/send-followup`,
+                      body: {
+                        workspace_id: workspace.id,
+                        recipient_id: senderId,
+                        message: step.message,
+                        access_token: workspace.ig_access_token,
+                        automation_id: followGatedAuto.id,
+                        user_plan: userPlan,
+                      },
+                      delay: step.delay_minutes * 60,
+                    })
                   }
+                } catch (qErr) {
+                  console.warn("[processor] Failed to schedule follow-up via QStash on DM reply unlock:", qErr)
                 }
-                continue
               }
-            } else {
+              continue
+            }
+          } else {
+            // Anti-Spam Cooldown: Do not send retry messages if one was already sent in the last 45 seconds!
+            const { data: recentRetry } = await supabaseAdmin
+              .from("message_logs")
+              .select("id")
+              .eq("workspace_id", workspace.id)
+              .eq("automation_id", followGatedAuto.id)
+              .in("trigger_type", ["dm_reply_not_following", "postback_failed"])
+              .gte("created_at", new Date(Date.now() - 45000).toISOString())
+              .limit(1)
+
+            if (!recentRetry || recentRetry.length === 0) {
               const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
               const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
               await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_not_following", messageText, retryMsg, result.ok ? "sent" : "failed")
-              continue
+            } else {
+              console.log(`[processor] ⏳ Sender ${senderId} already received a retry warning in the last 45s. Suppressing duplicate.`)
             }
+            continue
           }
           continue
         }
