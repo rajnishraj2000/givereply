@@ -88,24 +88,37 @@ export default function ContactsPage() {
                   <tr key={contact.id} className="hover:bg-secondary/20 transition-colors">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="size-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-xs font-bold">
-                          {(contact.ig_username || "?").charAt(0).toUpperCase()}
+                        <div className="size-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                          {(contact.ig_username || contact.name || "U").charAt(0).toUpperCase()}
                         </div>
-                        <span className="text-sm font-medium">@{contact.ig_username || "unknown"}</span>
+                        {contact.ig_username ? (
+                          <a
+                            href={`https://instagram.com/${contact.ig_username}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm font-medium hover:text-primary hover:underline transition-colors"
+                          >
+                            @{contact.ig_username}
+                          </a>
+                        ) : (
+                          <span className="text-sm font-medium text-muted-foreground">
+                            IG User ({contact.ig_user_id ? `#${contact.ig_user_id.slice(-6)}` : "unknown"})
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-5 py-3 text-xs text-muted-foreground">{contact.email || "—"}</td>
                     <td className="px-5 py-3">
                       {contact.is_follower ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-green-500"><UserCheck className="size-3" /> Yes</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-500"><UserCheck className="size-3" /> Yes</span>
                       ) : contact.is_follower === false ? (
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><UserX className="size-3" /> No</span>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-xs font-medium">{contact.total_interactions || 0}</td>
-                    <td className="px-5 py-3 text-xs text-muted-foreground">{timeAgo(contact.last_seen_at)}</td>
+                    <td className="px-5 py-3 text-xs font-medium">{Math.max(contact.total_interactions || 1, 1)}</td>
+                    <td className="px-5 py-3 text-xs text-muted-foreground">{contact.last_seen_at ? timeAgo(contact.last_seen_at) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

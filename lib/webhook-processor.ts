@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin"
-import { sendTextDM, sendCardDM, buildFollowGateCard, verifyFollowStatus, replyToComment } from "@/lib/instagram-api"
+import { sendTextDM, sendCardDM, buildFollowGateCard, verifyFollowStatus, replyToComment, fetchProfile } from "@/lib/instagram-api"
 import { canSendDMNow } from "@/lib/rate-limit"
 import { syncUserPlan } from "@/lib/sync-plan"
 
@@ -96,6 +96,7 @@ export async function processInstagramWebhook(body: any) {
         const commentText = change.value.text.toLowerCase().trim()
         const commentId = change.value.id
         const senderId = change.value.from?.id
+        const senderUsername = change.value.from?.username || null
         const mediaId = change.value.media?.id
 
         console.log(`[processor] Comment: "${commentText}" | commentId: ${commentId} | senderId: ${senderId} | mediaId: ${mediaId} | webhookId: ${webhookId}`)
@@ -202,12 +203,30 @@ export async function processInstagramWebhook(body: any) {
           })
           .eq("id", match.id)
 
+        // Check follower status
+        let isFollower: boolean | null = null
+        try {
+          const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+          if (typeof followCheck.follows === "boolean") isFollower = followCheck.follows
+        } catch {}
+
+        // Fetch existing contact to increment interactions
+        const { data: existingContact } = await supabaseAdmin
+          .from("contacts")
+          .select("id, total_interactions, ig_username, is_follower")
+          .eq("workspace_id", workspace.id)
+          .eq("ig_user_id", senderId)
+          .maybeSingle()
+
         // Upsert contact
         await supabaseAdmin.from("contacts").upsert({
           workspace_id: workspace.id,
           ig_user_id: senderId,
+          ig_username: senderUsername || existingContact?.ig_username || null,
+          name: senderUsername || existingContact?.ig_username || null,
+          is_follower: isFollower !== null ? isFollower : (existingContact?.is_follower ?? null),
           last_seen_at: new Date().toISOString(),
-          total_interactions: 1,
+          total_interactions: (existingContact?.total_interactions || 0) + 1,
         }, { onConflict: "workspace_id,ig_user_id" })
 
         // Schedule follow-ups if configured
@@ -282,11 +301,44 @@ export async function processInstagramWebhook(body: any) {
           .update({ total_sent: (match.total_sent || 0) + 1 })
           .eq("id", match.id)
 
+        // Extract email if message text contains one
+        const rawText = event.message?.text || ""
+        const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)
+        const extractedEmail = emailMatch ? emailMatch[0].toLowerCase() : null
+
+        // Fetch existing contact
+        const { data: existingContact } = await supabaseAdmin
+          .from("contacts")
+          .select("id, total_interactions, ig_username, is_follower, email, name")
+          .eq("workspace_id", workspace.id)
+          .eq("ig_user_id", senderId)
+          .maybeSingle()
+
+        let igUsername = existingContact?.ig_username || null
+        if (!igUsername) {
+          try {
+            const profile = await fetchProfile(workspace.ig_access_token, senderId)
+            if (profile?.username) igUsername = profile.username
+          } catch {}
+        }
+
+        let isFollower = existingContact?.is_follower ?? null
+        if (isFollower === null) {
+          try {
+            const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+            if (typeof followCheck.follows === "boolean") isFollower = followCheck.follows
+          } catch {}
+        }
+
         await supabaseAdmin.from("contacts").upsert({
           workspace_id: workspace.id,
           ig_user_id: senderId,
+          ig_username: igUsername,
+          name: igUsername || existingContact?.name || null,
+          email: extractedEmail || existingContact?.email || null,
+          is_follower: isFollower,
           last_seen_at: new Date().toISOString(),
-          total_interactions: 1,
+          total_interactions: (existingContact?.total_interactions || 0) + 1,
         }, { onConflict: "workspace_id,ig_user_id" })
       }
     }
