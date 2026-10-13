@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin"
-import { sendTextDM, sendCardDM, buildFollowGateCard, verifyFollowStatus, replyToComment, fetchProfile } from "@/lib/instagram-api"
+import { sendTextDM, sendCardDM, buildFollowGateCard, verifyFollowStatus, replyToComment, fetchProfile, sleep } from "@/lib/instagram-api"
 import { canSendDMNow } from "@/lib/rate-limit"
 import { syncUserPlan } from "@/lib/sync-plan"
 
@@ -14,7 +14,37 @@ function keywordMatches(keywords: string[], text: string): boolean {
   })
 }
 
-const PUBLIC_REPLIES = ["Check your DMs! 📥", "Sent! 🔥", "Check inbox! ✨"]
+// Meta Anti-Spam: Dynamic pool of 20+ varied responses to prevent Instagram duplicate comment bans
+const PUBLIC_REPLY_TEMPLATES = [
+  "Check your DMs! 📥",
+  "Sent! Check your inbox ✨",
+  "Sent to your DMs! 🔥",
+  "Just sent you a DM! 📩",
+  "All details sent to your inbox! 🚀",
+  "Check your inbox! ✨",
+  "Sent! Hope this helps 🙌",
+  "Just dropped the link in your DMs! 📥",
+  "Sent your way! Check your requests or inbox 💬",
+  "Check your messages! 📨",
+  "Details are in your DMs! 🔥",
+  "Sent! Let me know if you got it ✨",
+  "Sent over to your inbox! 🚀",
+  "Just sent! Check your DMs 📥",
+  "Sent! 💐",
+  "Check your direct messages! 📩",
+  "Sent to your inbox! Have a great day ✨",
+  "Just sent the link! Check DMs 🚀",
+]
+
+function getVariedPublicReply(username?: string): string {
+  const template = PUBLIC_REPLY_TEMPLATES[Math.floor(Math.random() * PUBLIC_REPLY_TEMPLATES.length)]
+  if (username && Math.random() > 0.4) {
+    const prefixes = [`@${username} `, `Hey @${username}! `, `Hi @${username}, `]
+    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    return `${prefix}${template.charAt(0).toLowerCase()}${template.slice(1)}`
+  }
+  return template
+}
 
 export async function processInstagramWebhook(body: any) {
   if (body.object !== "instagram" && body.object !== "page") {
@@ -143,6 +173,25 @@ export async function processInstagramWebhook(body: any) {
         console.log(`[processor] ✅ Comment match found: "${match.name}" for comment: "${commentText}"`)
 
 
+        // Meta Compliance: Check if sender previously opted out
+        const { data: contactRecord } = await supabaseAdmin
+          .from("contacts")
+          .select("tags, last_seen_at")
+          .eq("workspace_id", workspace.id)
+          .eq("ig_user_id", senderId)
+          .maybeSingle()
+
+        if (contactRecord?.tags?.includes("opt_out")) {
+          console.log(`[processor] 🛑 Sender ${senderId} has opted out (STOP). Skipping comment automation.`)
+          continue
+        }
+
+        // Anti-Flooding: Avoid spamming the same user if they commented multiple times in under 45 seconds
+        if (contactRecord?.last_seen_at && (Date.now() - new Date(contactRecord.last_seen_at).getTime() < 45000)) {
+          console.log(`[processor] ⏳ Sender ${senderId} already received a reply within the last 45s. Skipping duplicate flood.`)
+          continue
+        }
+
         // Rate limit check
         const canSend = await canSendDMNow(workspace.id)
         if (!canSend) {
@@ -151,8 +200,11 @@ export async function processInstagramWebhook(body: any) {
         }
         console.log(`[processor] ✅ Rate limit OK`)
 
-        // Public reply to comment
-        const publicReply = PUBLIC_REPLIES[Math.floor(Math.random() * PUBLIC_REPLIES.length)]
+        // Organic human-like jitter delay (800ms - 1800ms)
+        await sleep(800 + Math.random() * 1000)
+
+        // Public reply to comment (dynamically varied to prevent repetitive comment spam bans)
+        const publicReply = getVariedPublicReply(senderUsername || undefined)
         console.log(`[processor] Sending public reply to comment ${commentId}: "${publicReply}"`)
         const replyResult = await replyToComment(workspace.ig_access_token, commentId, publicReply)
         console.log(`[processor] Public reply result: ${replyResult.ok ? '✅ Sent' : '❌ Failed: ' + JSON.stringify(replyResult.error)}`)
@@ -337,8 +389,52 @@ export async function processInstagramWebhook(body: any) {
           continue
         }
 
-        const messageText = event.message?.text?.toLowerCase().trim()
+        const rawMessageText = event.message?.text?.trim() || ""
+        const messageText = rawMessageText.toLowerCase()
         if (!messageText) continue
+
+        // Meta Compliance: Honor STOP / UNSUBSCRIBE / CANCEL / QUIT
+        if (["stop", "unsubscribe", "cancel", "quit", "optout"].includes(messageText)) {
+          console.log(`[processor] 🛑 Sender ${senderId} requested opt-out ("${messageText}")`)
+          await supabaseAdmin
+            .from("contacts")
+            .update({ tags: ["opt_out"], last_seen_at: new Date().toISOString() })
+            .eq("workspace_id", workspace.id)
+            .eq("ig_user_id", senderId)
+
+          const stopMsg = "You have been unsubscribed from automated messages. You will not receive further automated replies. Reply START anytime to re-enable."
+          await sendTextDM(workspace.ig_access_token, { id: senderId }, stopMsg)
+          await logMessage(workspace.id, "", senderId, "opt_out", rawMessageText, stopMsg, "sent")
+          continue
+        }
+
+        // Meta Compliance: Allow resubscribe on START
+        if (["start", "subscribe", "restart"].includes(messageText)) {
+          console.log(`[processor] ✅ Sender ${senderId} resubscribed ("${messageText}")`)
+          await supabaseAdmin
+            .from("contacts")
+            .update({ tags: [], last_seen_at: new Date().toISOString() })
+            .eq("workspace_id", workspace.id)
+            .eq("ig_user_id", senderId)
+
+          const startMsg = "Welcome back! You have re-subscribed to automated messages."
+          await sendTextDM(workspace.ig_access_token, { id: senderId }, startMsg)
+          await logMessage(workspace.id, "", senderId, "opt_in", rawMessageText, startMsg, "sent")
+          continue
+        }
+
+        // Check if sender has opted out
+        const { data: dmContact } = await supabaseAdmin
+          .from("contacts")
+          .select("tags")
+          .eq("workspace_id", workspace.id)
+          .eq("ig_user_id", senderId)
+          .maybeSingle()
+
+        if (dmContact?.tags?.includes("opt_out")) {
+          console.log(`[processor] 🛑 Sender ${senderId} is opted out, skipping DM.`)
+          continue
+        }
 
         // Find matching DM automation
         const dmAutomations = automations.filter(a => a.trigger_source === "dm")
