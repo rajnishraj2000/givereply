@@ -74,11 +74,35 @@ async function scheduleAutomationFollowUps(params: {
   if (!automation.follow_up_steps || !Array.isArray(automation.follow_up_steps) || automation.follow_up_steps.length === 0) return
   if (!process.env.QSTASH_TOKEN || process.env.QSTASH_TOKEN === "xxx") return
 
+  // Do not schedule automated follow-ups to registered workspace accounts
+  const { data: allWorkspaces } = await supabaseAdmin.from("workspaces").select("ig_user_id")
+  const workspaceIgUserIds = new Set(allWorkspaces?.map(w => w.ig_user_id).filter(Boolean))
+  if (workspaceIgUserIds.has(recipientId)) {
+    console.log(`[processor] 🛑 Recipient ${recipientId} is a workspace account. Skipping follow-up schedule.`)
+    return
+  }
+
+  // Idempotency: Skip scheduling if a follow-up was already sent recently
+  const { data: existingFollowUp } = await supabaseAdmin
+    .from("message_logs")
+    .select("id")
+    .eq("workspace_id", workspaceId)
+    .eq("automation_id", automation.id)
+    .eq("trigger_type", "follow_up")
+    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+    .limit(1)
+
+  if (existingFollowUp && existingFollowUp.length > 0) {
+    console.log(`[processor] 🛑 Follow-up already sent for automation ${automation.id} to ${recipientId}. Skipping schedule.`)
+    return
+  }
+
   try {
     const { Client } = await import("@upstash/qstash")
     const qstash = new Client({ token: process.env.QSTASH_TOKEN })
 
-    for (const step of automation.follow_up_steps) {
+    for (let idx = 0; idx < automation.follow_up_steps.length; idx++) {
+      const step = automation.follow_up_steps[idx]
       if (!step.message || !step.delay_minutes) continue
       await qstash.publishJSON({
         url: `${process.env.NEXT_PUBLIC_APP_URL}/api/qstash/send-followup`,
@@ -91,6 +115,7 @@ async function scheduleAutomationFollowUps(params: {
           user_plan: userPlan,
         },
         delay: step.delay_minutes * 60,
+        deduplicationId: `followup_${workspaceId}_${recipientId}_${automation.id}_${idx}`,
       })
     }
   } catch (qErr) {
