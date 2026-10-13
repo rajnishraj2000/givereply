@@ -31,7 +31,7 @@ export default function TermsPage() {
         <p>We shall not be held responsible for any content that appears on your Instagram account. You agree to protect and defend us against all claims that is rising on your Social Media. No messages should be sent that may be interpreted as libelous, obscene or criminal, or which infringes, otherwise violates, or advocates the infringement or other violation of, any third party rights.</p>
         
         <h2 className="text-xl font-semibold mt-8 mb-3 text-foreground">Publicity and Use of Name</h2>
-        <p>By using our services, you grant GiveReply the right to use your name, logo, social media handle, profile image, and publicly available usage data for marketing and promotional purposes. If you prefer to opt out, you may contact us at givereplysupport@gmail.com.</p>
+        <p>By using our services, you grant GiveReply the right to use your name, logo, social media handle, profile image, and publicly available usage data for marketing and promotional purposes. If you prefer to opt out, you may contact us at admin@givereply.com.</p>
       </div>
     </div>
   )

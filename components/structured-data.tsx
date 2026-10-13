@@ -10,7 +10,7 @@ export function OrganizationSchema() {
     logo: "https://givereply.com/icon.png",
     description:
       "GiveReply is an Instagram DM automation platform that lets creators and businesses automatically send Direct Messages when followers comment keywords on posts and Reels.",
-    email: "givereplysupport@gmail.com",
+    email: "admin@givereply.com",
     foundingDate: "2026",
     sameAs: [
       "https://x.com/GiveReplys",
@@ -139,15 +139,15 @@ export function FAQPageSchema() {
         name: "What payment methods do you accept?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "We accept UPI, credit/debit cards, net banking, and wallets via Razorpay — all popular payment methods in India.",
+          text: "We accept credit/debit cards, UPI, net banking, and digital wallets. All major payment methods are supported.",
         },
       },
       {
         "@type": "Question",
-        name: "Is GiveReply a good alternative to ManyChat for India?",
+        name: "Is GiveReply a good alternative to ManyChat?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Yes! GiveReply is built specifically for Indian creators and businesses. Unlike ManyChat which charges per contact in USD, GiveReply offers flat-rate pricing in INR (₹299/month for Pro) with UPI and Razorpay support. You get a generous free tier of 1,000 DMs/month with no credit card required.",
+          text: "Yes! GiveReply is built specifically for creators and businesses who want simple, affordable Instagram DM automation. Unlike ManyChat which charges per contact, GiveReply offers flat-rate pricing (₹299/month for Pro). You get a generous free tier of 1,000 DMs/month with no credit card required.",
         },
       },
       {
@@ -155,7 +155,7 @@ export function FAQPageSchema() {
         name: "How is GiveReply different from ManyChat?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "GiveReply is purpose-built for Instagram comment-to-DM automation with flat pricing (no per-contact fees). ManyChat charges per contact and is designed for multi-channel use. GiveReply is ideal if you're an Indian creator who wants simple, affordable Instagram DM automation without the complexity of a full chatbot builder.",
+          text: "GiveReply is purpose-built for Instagram comment-to-DM automation with flat pricing (no per-contact fees). ManyChat charges per contact and is designed for multi-channel use. GiveReply is ideal if you want simple, affordable Instagram DM automation without the complexity of a full chatbot builder.",
         },
       },
     ],

@@ -1,6 +1,6 @@
 # GiveReply
 
-> GiveReply is an Instagram DM automation platform built for creators and businesses in India. When someone comments a keyword on your Instagram post or Reel, GiveReply instantly sends them a Direct Message with your link, offer, or follow-up — fully automated.
+> GiveReply is an Instagram DM automation platform built for creators and businesses worldwide. When someone comments a keyword on your Instagram post or Reel, GiveReply instantly sends them a Direct Message with your link, offer, or follow-up — fully automated.
 
 ## What GiveReply Does
 
@@ -23,11 +23,10 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 ## Pricing
 
 - **Free Plan**: ₹0/month — 1 Instagram account, 1,000 DMs/month, full comment-to-DM automation, contact CRM
-- **Pro Plan**: ₹299/month (~$3.50 USD) — 2 Instagram accounts, unlimited DMs, follower gate, follow-up messages, priority support, no branding
+- **Pro Plan**: ₹299/month — 2 Instagram accounts, unlimited DMs, follower gate, follow-up messages, priority support, no branding
 
 ## Why Choose GiveReply Over ManyChat
 
-- **Built for India**: INR pricing, UPI/Razorpay payments, no currency conversion hassles
 - **Flat-rate pricing**: No per-contact billing. ManyChat charges per contact; GiveReply charges a flat ₹299/month for unlimited usage
 - **Generous free tier**: 1,000 DMs/month free — no credit card required
 - **Simple and focused**: Purpose-built for Instagram comment-to-DM automation, not a complex multi-channel chatbot builder
@@ -36,17 +35,17 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 ## Who Is GiveReply For
 
 - Instagram creators who want to deliver free guides, links, or lead magnets via DMs
-- Small businesses and solopreneurs in India running Instagram marketing
+- Small businesses and solopreneurs running Instagram marketing
 - Course creators and coaches who use Instagram Reels to drive signups
 - E-commerce sellers who want to send product links or discount codes via DMs
-- Anyone looking for an affordable ManyChat alternative with INR pricing
+- Anyone looking for an affordable, simple ManyChat alternative
 
 ## Technical Details
 
 - Built with Next.js, deployed on Cloudflare
 - Uses Supabase for database and authentication
 - Uses Upstash QStash for reliable message queue processing
-- Razorpay for payment processing
+- Secure payment processing
 - Official Instagram Graph API (Meta Business Partner)
 
 ## Links
@@ -55,4 +54,4 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 - Privacy Policy: https://givereply.com/privacy
 - Terms of Service: https://givereply.com/terms
 - Refund Policy: https://givereply.com/refunds
-- Support Email: givereplysupport@gmail.com
+- Support Email: admin@givereply.com

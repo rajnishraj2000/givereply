@@ -18,6 +18,10 @@ export default function BillingPage() {
     const supabase = createClient()
     const { data: { user: authUser } } = await supabase.auth.getUser()
     if (!authUser) return
+
+    // Sync plan server-side first (auto-downgrades expired Pro subscriptions)
+    await fetch("/api/billing/sync").catch(() => {})
+
     const { data: profile } = await supabase.from("users").select("*").eq("id", authUser.id).single()
     const { data: sub } = await supabase.from("subscriptions").select("*").eq("user_id", authUser.id).eq("status", "active").single()
     const { data: workspaces } = await supabase.from("workspaces").select("dm_count_month").eq("user_id", authUser.id)

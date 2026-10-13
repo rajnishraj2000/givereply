@@ -126,11 +126,10 @@ export default function DashboardPage() {
                   </p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{log.message_sent || "Automated message"}</p>
                 </div>
-                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                  log.status === "sent" ? "bg-green-500/10 text-green-500" :
-                  log.status === "failed" ? "bg-red-500/10 text-red-500" :
-                  "bg-yellow-500/10 text-yellow-500"
-                }`}>
+                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${log.status === "sent" ? "bg-green-500/10 text-green-500" :
+                    log.status === "failed" ? "bg-red-500/10 text-red-500" :
+                      "bg-yellow-500/10 text-yellow-500"
+                  }`}>
                   {log.status || "queued"}
                 </span>
               </div>
@@ -169,9 +168,8 @@ export default function DashboardPage() {
                 </div>
                 <div className="h-2 rounded-full bg-secondary overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      usagePercent > 90 ? "bg-destructive" : usagePercent > 70 ? "bg-yellow-500" : "bg-primary"
-                    }`}
+                    className={`h-full rounded-full transition-all duration-500 ${usagePercent > 90 ? "bg-destructive" : usagePercent > 70 ? "bg-yellow-500" : "bg-primary"
+                      }`}
                     style={{ width: `${usagePercent}%` }}
                   />
                 </div>

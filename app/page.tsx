@@ -74,11 +74,10 @@ function PhoneMockup() {
               key={i}
               className={`flex ${msg.from === "user" ? "justify-end" : "justify-start"} transition-all duration-500 ${i <= step ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
             >
-              <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed ${
-                msg.from === "user"
+              <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed ${msg.from === "user"
                   ? "bg-primary text-primary-foreground rounded-br-md"
                   : "bg-secondary text-secondary-foreground rounded-bl-md"
-              }`}>
+                }`}>
                 {msg.text}
               </div>
             </div>
@@ -135,7 +134,7 @@ export default function LandingPage() {
             {/* Left: Copy */}
             <div className="stagger-children">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs font-medium text-primary mb-6">
-                <Sparkles className="size-3.5" /> #1 Instagram DM Automation for India
+                <Sparkles className="size-3.5" /> #1 Instagram DM Automation Platform
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
                 Turn every{" "}
@@ -339,7 +338,7 @@ export default function LandingPage() {
             <FaqItem q="What are Follow-Up Messages?" a="Follow-up messages are automated DMs sent after the initial message — for example, 1 hour later or 24 hours later. This is perfect for nurturing leads, reminding them about your offer, or building a relationship." />
             <FaqItem q="Do I need a Business or Creator account?" a="Yes, you need either an Instagram Business or Creator account (both work). This is required by Meta to use the Instagram Graph API for messaging." />
             <FaqItem q="Can I cancel anytime?" a="Absolutely. You can cancel your Pro subscription anytime from your dashboard. You'll keep Pro features until the end of your billing period." />
-            <FaqItem q="What payment methods do you accept?" a="We accept UPI, credit/debit cards, net banking, and wallets via Razorpay — all popular payment methods in India." />
+            <FaqItem q="What payment methods do you accept?" a="We accept credit/debit cards, UPI, net banking, and digital wallets. All major payment methods are supported." />
           </div>
         </div>
       </section>
@@ -373,7 +372,7 @@ export default function LandingPage() {
                 <span className="text-lg font-bold">GiveReply</span>
               </div>
               <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
-                The simplest Instagram DM automation tool for Indian creators. Turn comments into conversations — on autopilot.
+                The simplest Instagram DM automation tool for creators and businesses. Turn comments into conversations — on autopilot.
               </p>
             </div>
             <div>
@@ -390,12 +389,12 @@ export default function LandingPage() {
                 <li><Link href="/terms" className="hover:text-foreground transition-colors">Terms & Conditions</Link></li>
                 <li><Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
                 <li><Link href="/refunds" className="hover:text-foreground transition-colors">Refund Policy</Link></li>
-                <li><a href="mailto:givereplysupport@gmail.com" className="hover:text-foreground transition-colors">Contact Us</a></li>
+                <li><a href="mailto:admin@givereply.com" className="hover:text-foreground transition-colors">Contact Us</a></li>
               </ul>
             </div>
           </div>
           <div className="mt-10 pt-8 border-t border-border text-center text-xs text-muted-foreground">
-            © {new Date().getFullYear()} GiveReply. All rights reserved. Built with ❤️ in India.
+            © {new Date().getFullYear()} GiveReply. All rights reserved.
           </div>
         </div>
       </footer>

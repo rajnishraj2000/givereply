@@ -185,7 +185,7 @@ export default function AccountsPage() {
         <div className="space-y-3 text-sm text-muted-foreground">
           <p>1. Ensure you have an <strong className="text-foreground">Instagram Business or Creator</strong> account.</p>
           <p>2. Click &quot;Connect Instagram Account&quot; to authorize directly via Instagram.</p>
-          <p>3. Configure your webhook URL in the <Link href="/dashboard/settings" className="text-primary hover:underline">Settings page</Link>.</p>
+          <p>3. Once connected, your automations will trigger automatically when followers comment on your posts.</p>
         </div>
       </div>
     </div>

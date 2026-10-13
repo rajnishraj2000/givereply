@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { sendTextDM, sendCardDM, buildFollowGateCard, verifyFollowStatus, replyToComment } from "@/lib/instagram-api"
 import { canSendDMNow } from "@/lib/rate-limit"
+import { syncUserPlan } from "@/lib/sync-plan"
 
 function keywordMatches(keywords: string[], text: string): boolean {
   const lower = text.toLowerCase().trim()
@@ -55,14 +56,8 @@ export async function processInstagramWebhook(body: any) {
 
     console.log(`[processor] ✅ Found workspace: ${workspace.id} (@${workspace.ig_username}) ig_user_id: ${workspace.ig_user_id}`)
 
-    // Get user plan safely
-    const { data: userProfile } = await supabaseAdmin
-      .from("users")
-      .select("plan")
-      .eq("id", workspace.user_id)
-      .single()
-
-    const userPlan = userProfile?.plan || "free"
+    // Get user plan safely (auto-downgrades expired Pro subscriptions)
+    const userPlan = await syncUserPlan(workspace.user_id)
     const dmLimit = userPlan === "pro" ? 0 : 1000
     console.log(`[processor] User plan: ${userPlan}, DM count: ${workspace.dm_count_month || 0}/${dmLimit || '∞'}`)
     

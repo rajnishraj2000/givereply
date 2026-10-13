@@ -81,7 +81,7 @@ export default function PrivacyPage() {
         <ul className="list-disc pl-5 space-y-1 mb-4">
           <li><strong>In-App:</strong> Go to Dashboard → Settings → Delete Account. This permanently deletes all your data including workspaces, automations, contacts, message logs, and your account.</li>
           <li><strong>Via Instagram/Facebook:</strong> When you remove GiveReply from your Instagram or Facebook connected apps, we automatically receive a data deletion callback and remove all associated data.</li>
-          <li><strong>Via Email:</strong> Contact us at <strong>givereplysupport@gmail.com</strong> to request data deletion. We will process your request within 30 days.</li>
+          <li><strong>Via Email:</strong> Contact us at <strong>admin@givereply.com</strong> to request data deletion. We will process your request within 30 days.</li>
         </ul>
 
         <h2 className="text-xl font-semibold mt-8 mb-3 text-foreground">6. Security</h2>
@@ -107,7 +107,7 @@ export default function PrivacyPage() {
         <h2 className="text-xl font-semibold mt-8 mb-3 text-foreground">10. Contact Us</h2>
         <p>If you have any questions about this Privacy Policy or wish to exercise your data rights, contact us:</p>
         <ul className="list-disc pl-5 space-y-1 mb-4">
-          <li><strong>Email:</strong> givereplysupport@gmail.com</li>
+          <li><strong>Email:</strong> admin@givereply.com</li>
           <li><strong>Website:</strong> <a href="https://givereply.com" className="text-primary hover:underline">givereply.com</a></li>
         </ul>
       </div>
