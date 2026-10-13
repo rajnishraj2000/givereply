@@ -184,7 +184,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           .from("users")
           .select("*")
           .eq("id", authUser.id)
-          .single()
+          .maybeSingle()
         setUser(profile || { id: authUser.id, email: authUser.email, name: authUser.user_metadata?.name, plan: "free" })
       }
       setLoading(false)

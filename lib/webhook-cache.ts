@@ -36,7 +36,7 @@ export async function shouldProcessWebhook(igUserId: string, text: string, type:
         .from("workspaces")
         .select("id")
         .eq("ig_user_id", igUserId)
-        .single()
+        .maybeSingle()
       
       if (!workspace) return false
 

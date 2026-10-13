@@ -19,7 +19,7 @@ export default function SettingsPage() {
     const supabase = createClient()
     const { data: { user: authUser } } = await supabase.auth.getUser()
     if (!authUser) return
-    const { data: profile } = await supabase.from("users").select("*").eq("id", authUser.id).single()
+    const { data: profile } = await supabase.from("users").select("*").eq("id", authUser.id).maybeSingle()
     setUser(profile)
     setName(profile?.name || "")
     setLoading(false)

@@ -22,8 +22,15 @@ export default function BillingPage() {
     // Sync plan server-side first (auto-downgrades expired Pro subscriptions)
     await fetch("/api/billing/sync").catch(() => {})
 
-    const { data: profile } = await supabase.from("users").select("*").eq("id", authUser.id).single()
-    const { data: sub } = await supabase.from("subscriptions").select("*").eq("user_id", authUser.id).eq("status", "active").single()
+    const { data: profile } = await supabase.from("users").select("*").eq("id", authUser.id).maybeSingle()
+    const { data: sub } = await supabase
+      .from("subscriptions")
+      .select("*")
+      .eq("user_id", authUser.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
     const { data: workspaces } = await supabase.from("workspaces").select("dm_count_month").eq("user_id", authUser.id)
     const totalDMs = workspaces?.reduce((sum: number, w: any) => sum + (w.dm_count_month || 0), 0) || 0
 

@@ -13,7 +13,7 @@ export async function POST() {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     // --- FIX #7: Prevent already-Pro users from creating duplicate orders ---
-    const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).single()
+    const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
     if (profile?.plan === "pro") {
       // Check if they have an active subscription that hasn't expired
       const { data: activeSub } = await supabase
@@ -21,7 +21,9 @@ export async function POST() {
         .select("id, current_period_end")
         .eq("user_id", user.id)
         .eq("status", "active")
-        .single()
+        .order("current_period_end", { ascending: false })
+        .limit(1)
+        .maybeSingle()
 
       if (activeSub && new Date(activeSub.current_period_end) > new Date()) {
         return NextResponse.json(

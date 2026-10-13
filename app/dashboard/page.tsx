@@ -31,7 +31,7 @@ export default function DashboardPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    const { data: profile } = await supabase.from("users").select("*").eq("id", user.id).single()
+    const { data: profile } = await supabase.from("users").select("*").eq("id", user.id).maybeSingle()
     const { data: workspaces } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
     const { data: automations } = await supabase.from("automations").select("id, is_active").eq("user_id", user.id)
     const { data: logs } = await supabase.from("message_logs").select("*").order("created_at", { ascending: false }).limit(5)

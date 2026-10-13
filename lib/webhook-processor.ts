@@ -34,7 +34,7 @@ export async function processInstagramWebhook(body: any) {
       .select("*")
       .or(`ig_user_id.eq.${webhookId},fb_page_id.eq.${webhookId}`)
       .eq("is_active", true)
-      .single()
+      .maybeSingle()
 
     if (!workspace) {
       // Also try without the is_active filter to see if workspace exists but is inactive
@@ -42,7 +42,7 @@ export async function processInstagramWebhook(body: any) {
         .from("workspaces")
         .select("id, ig_user_id, ig_username, is_active")
         .or(`ig_user_id.eq.${webhookId},fb_page_id.eq.${webhookId}`)
-        .single()
+        .maybeSingle()
       console.log(`[processor] ❌ No active workspace for webhookId: ${webhookId}. Error: ${wsError?.message}. Inactive match: ${JSON.stringify(inactiveWs)}`)
       
       // Also list all workspaces for debugging

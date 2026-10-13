@@ -61,7 +61,7 @@ export default function NewAutomationPage() {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).single()
+    const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
     setUserPlan(profile?.plan || "free")
     const { data: ws } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
     setWorkspaces(ws || [])
