@@ -33,15 +33,8 @@ export async function POST(req: Request) {
     const wsIds = (userWorkspaces || []).map(w => w.id)
 
     // Delete in order of foreign key dependencies:
-    // 1. Message logs (depends on automations, contacts, workspaces)
+    // 1. Contacts (depends on workspaces)
     if (wsIds.length > 0) {
-      const { error: logsErr } = await supabaseAdmin
-        .from("message_logs")
-        .delete()
-        .in("workspace_id", wsIds)
-      if (logsErr) console.error("[account-delete] Failed to delete message_logs:", logsErr)
-
-      // 2. Contacts (depends on workspaces)
       const { error: contactsErr } = await supabaseAdmin
         .from("contacts")
         .delete()

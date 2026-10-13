@@ -14,7 +14,7 @@ interface DashboardData {
   activeAutomationCount: number
   totalDMsSent: number
   totalContacts: number
-  recentLogs: any[]
+  recentContacts: any[]
   monthlyDMs: number
 }
 
@@ -34,8 +34,11 @@ export default function DashboardPage() {
     const { data: profile } = await supabase.from("users").select("*").eq("id", user.id).maybeSingle()
     const { data: workspaces } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
     const { data: automations } = await supabase.from("automations").select("id, is_active").eq("user_id", user.id)
-    const { data: logs } = await supabase.from("message_logs").select("*").order("created_at", { ascending: false }).limit(5)
-    const { data: contacts } = await supabase.from("contacts").select("id", { count: "exact" })
+    const { data: contacts, count: totalContacts } = await supabase
+      .from("contacts")
+      .select("*", { count: "exact" })
+      .order("last_seen_at", { ascending: false })
+      .limit(5)
 
     const totalDMs = workspaces?.reduce((sum: number, w: any) => sum + (w.dm_count_month || 0), 0) || 0
 
@@ -44,9 +47,9 @@ export default function DashboardPage() {
       workspaces: workspaces || [],
       automationCount: automations?.length || 0,
       activeAutomationCount: automations?.filter((a: any) => a.is_active).length || 0,
-      totalDMsSent: logs?.length || 0,
-      totalContacts: contacts?.length || 0,
-      recentLogs: logs || [],
+      totalDMsSent: totalDMs,
+      totalContacts: totalContacts || contacts?.length || 0,
+      recentContacts: contacts || [],
       monthlyDMs: totalDMs,
     })
     setLoading(false)
@@ -103,43 +106,44 @@ export default function DashboardPage() {
       </section>
 
       <div className="grid gap-6 mt-7 lg:grid-cols-[1.7fr_0.8fr]">
-        {/* Left: Recent Activity */}
+        {/* Left: Recent Leads & Contacts */}
         <section className="glass-card overflow-hidden">
           <div className="flex items-center justify-between border-b border-border px-5 py-4">
             <div>
-              <h2 className="text-sm font-semibold">Recent Activity</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">Latest DMs sent by your automations</p>
+              <h2 className="text-sm font-semibold">Recent Leads & Contacts</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Latest users engaged by your automations</p>
             </div>
-            <Link href="/dashboard/logs" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+            <Link href="/dashboard/contacts" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
               View all <ArrowRight className="size-3.5" />
             </Link>
           </div>
           <div className="divide-y divide-border">
-            {data.recentLogs.length > 0 ? data.recentLogs.map((log: any) => (
-              <div key={log.id} className="flex items-center gap-3 px-5 py-4 hover:bg-secondary/30 transition-colors">
+            {data.recentContacts && data.recentContacts.length > 0 ? data.recentContacts.map((contact: any) => (
+              <div key={contact.id} className="flex items-center gap-3 px-5 py-4 hover:bg-secondary/30 transition-colors">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                  <Send className="size-4 text-primary" />
+                  <Users className="size-4 text-primary" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
-                    {log.trigger_text ? `"${log.trigger_text}"` : "DM Sent"}
+                    {contact.ig_username ? `@${contact.ig_username}` : contact.name || "Instagram User"}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{log.message_sent || "Automated message"}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {contact.email || `${contact.total_interactions || 1} interaction(s)`}
+                  </p>
                 </div>
-                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${log.status === "sent" ? "bg-green-500/10 text-green-500" :
-                    log.status === "failed" ? "bg-red-500/10 text-red-500" :
-                      "bg-yellow-500/10 text-yellow-500"
-                  }`}>
-                  {log.status || "queued"}
+                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                  contact.is_follower ? "bg-green-500/10 text-green-500" : "bg-secondary text-muted-foreground"
+                }`}>
+                  {contact.is_follower ? "Follower" : "Lead"}
                 </span>
               </div>
             )) : (
               <div className="flex min-h-52 flex-col items-center justify-center px-6 text-center">
                 <span className="flex size-10 items-center justify-center rounded-lg bg-secondary">
-                  <MessageSquare className="size-4 text-muted-foreground" />
+                  <Users className="size-4 text-muted-foreground" />
                 </span>
-                <h3 className="mt-4 text-sm font-medium">No activity yet</h3>
-                <p className="mt-1 text-xs text-muted-foreground">DMs sent by your automations will appear here.</p>
+                <h3 className="mt-4 text-sm font-medium">No contacts yet</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Leads engaged by your automations will appear here.</p>
               </div>
             )}
           </div>

@@ -6,7 +6,6 @@ const PROTECTED_API_ROUTES = [
   "/api/billing/",
   "/api/automations",
   "/api/contacts",
-  "/api/logs",
   "/api/instagram/connect",
   "/api/auth/delete-account",
 ]
@@ -87,7 +86,6 @@ export const config = {
     "/api/billing/:path*",
     "/api/automations/:path*",
     "/api/contacts/:path*",
-    "/api/logs/:path*",
     "/api/instagram/connect",
     "/api/auth/delete-account",
   ],

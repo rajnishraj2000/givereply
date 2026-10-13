@@ -100,29 +100,6 @@ CREATE TABLE IF NOT EXISTS public.contacts (
     UNIQUE(workspace_id, ig_user_id)
 );
 
--- ==========================================
--- 5. Message Logs
--- ==========================================
-CREATE TABLE IF NOT EXISTS public.message_logs (
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    workspace_id    UUID REFERENCES public.workspaces(id) ON DELETE CASCADE,
-    automation_id   UUID REFERENCES public.automations(id) ON DELETE SET NULL,
-    contact_id      UUID REFERENCES public.contacts(id) ON DELETE SET NULL,
-
-    ig_comment_id   VARCHAR(255),
-    ig_message_id   VARCHAR(255),
-    ig_post_id      VARCHAR(255),
-
-    trigger_type    VARCHAR(50),
-    trigger_text    TEXT,
-    message_sent    TEXT,
-
-    status          VARCHAR(50) DEFAULT 'queued',
-    error_message   TEXT,
-
-    sent_at         TIMESTAMPTZ,
-    created_at      TIMESTAMPTZ DEFAULT NOW()
-);
 
 -- ==========================================
 -- 6. Subscriptions
@@ -162,9 +139,6 @@ CREATE INDEX IF NOT EXISTS idx_workspaces_ig_user ON public.workspaces(ig_user_i
 CREATE INDEX IF NOT EXISTS idx_automations_workspace ON public.automations(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_automations_user ON public.automations(user_id);
 CREATE INDEX IF NOT EXISTS idx_contacts_workspace ON public.contacts(workspace_id);
-CREATE INDEX IF NOT EXISTS idx_message_logs_workspace ON public.message_logs(workspace_id);
-CREATE INDEX IF NOT EXISTS idx_message_logs_automation ON public.message_logs(automation_id);
-CREATE INDEX IF NOT EXISTS idx_message_logs_created ON public.message_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON public.subscriptions(user_id);
 
 -- ==========================================
@@ -174,7 +148,6 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.automations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.contacts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.message_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.webhook_events ENABLE ROW LEVEL SECURITY;
 
@@ -207,11 +180,6 @@ CREATE POLICY "contacts_all_own" ON public.contacts
   FOR ALL TO authenticated
   USING (workspace_id IN (SELECT id FROM public.workspaces WHERE user_id = auth.uid()));
 
--- Message logs: via workspace ownership
-DROP POLICY IF EXISTS "message_logs_all_own" ON public.message_logs;
-CREATE POLICY "message_logs_all_own" ON public.message_logs
-  FOR ALL TO authenticated
-  USING (workspace_id IN (SELECT id FROM public.workspaces WHERE user_id = auth.uid()));
 
 -- Subscriptions: own rows only
 DROP POLICY IF EXISTS "subscriptions_all_own" ON public.subscriptions;

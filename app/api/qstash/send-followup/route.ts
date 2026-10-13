@@ -35,18 +35,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ skipped: true, reason: "opt_out" }, { status: 200 })
       }
 
-      // 3. Strict Idempotency: Never send more than ONE follow-up per recipient per automation in 24h
-      const { data: existingFollowUp } = await supabaseAdmin
-        .from("message_logs")
-        .select("id")
-        .eq("workspace_id", workspace_id)
-        .eq("automation_id", automation_id)
-        .eq("trigger_type", "follow_up")
-        .eq("status", "sent")
-        .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-        .limit(1)
-
-      if (existingFollowUp && existingFollowUp.length > 0) {
+      // 3. Strict Idempotency: Never send more than ONE follow-up per recipient per automation
+      if (contact?.tags?.includes(`gate_followup_sent:${automation_id}`)) {
         console.log(`[follow-up] 🛑 Follow-up already delivered to recipient ${recipient_id} for automation ${automation_id}. Skipping duplicate.`)
         return NextResponse.json({ skipped: true, reason: "already_sent" }, { status: 200 })
       }
@@ -54,48 +44,49 @@ export async function POST(req: Request) {
 
     // Add branding for free plans
     let finalMessage = message
-    if (userPlan === "free") {
+    if (user_plan === "free") {
       finalMessage += "\n\n— Powered by GiveReply"
     }
 
     const result = await sendTextDM(access_token, { id: recipient_id }, finalMessage)
 
-    // Format error message cleanly if failed
-    let errorMessage: string | null = null
-    if (result.error) {
-      if (result.error?.code === 10 || result.error?.error_subcode === 2534022) {
-        errorMessage = "Recipient has not replied in DM yet (Meta 24h messaging window not open)"
-      } else if (typeof result.error === "object") {
-        errorMessage = result.error.message || JSON.stringify(result.error)
-      } else {
-        errorMessage = String(result.error)
-      }
+    if (!result.ok) {
+      console.warn(`[follow-up] Failed to deliver follow-up to ${recipient_id}:`, result.error)
     }
 
-    // Log the follow-up
-    if (workspace_id) {
-      await supabaseAdmin.from("message_logs").insert({
-        workspace_id,
-        automation_id,
-        trigger_type: "follow_up",
-        trigger_text: "Scheduled follow-up",
-        message_sent: finalMessage,
-        status: result.ok ? "sent" : "failed",
-        sent_at: result.ok ? new Date().toISOString() : null,
-        error_message: errorMessage,
-      })
+    // If sent successfully, update tags and counters
+    if (workspace_id && result.ok) {
+      // 1. Tag contact to ensure strict idempotency
+      const { data: contact } = await supabaseAdmin
+        .from("contacts")
+        .select("tags")
+        .eq("workspace_id", workspace_id)
+        .eq("ig_user_id", recipient_id)
+        .maybeSingle()
 
-      // Update DM count
-      if (result.ok) {
-        try {
-          const { error: rpcError } = await supabaseAdmin.rpc("increment_dm_count", { workspace_uuid: workspace_id })
-          if (rpcError) throw rpcError
-        } catch {
-          // Fallback: direct update
-          const { data } = await supabaseAdmin.from("workspaces").select("dm_count_month").eq("id", workspace_id).maybeSingle()
-          if (data) {
-            await supabaseAdmin.from("workspaces").update({ dm_count_month: (data.dm_count_month || 0) + 1 }).eq("id", workspace_id)
-          }
+      const updatedTags = Array.from(new Set([...(contact?.tags || []), `gate_followup_sent:${automation_id}`]))
+      await supabaseAdmin
+        .from("contacts")
+        .update({ tags: updatedTags, last_seen_at: new Date().toISOString() })
+        .eq("workspace_id", workspace_id)
+        .eq("ig_user_id", recipient_id)
+
+      // 2. Increment workspace monthly DM count
+      try {
+        const { error: rpcError } = await supabaseAdmin.rpc("increment_dm_count", { workspace_uuid: workspace_id })
+        if (rpcError) throw rpcError
+      } catch {
+        const { data } = await supabaseAdmin.from("workspaces").select("dm_count_month").eq("id", workspace_id).maybeSingle()
+        if (data) {
+          await supabaseAdmin.from("workspaces").update({ dm_count_month: (data.dm_count_month || 0) + 1 }).eq("id", workspace_id)
+        }
+      }
+
+      // 3. Increment automation total_sent
+      if (automation_id) {
+        const { data: auto } = await supabaseAdmin.from("automations").select("total_sent").eq("id", automation_id).maybeSingle()
+        if (auto) {
+          await supabaseAdmin.from("automations").update({ total_sent: (auto.total_sent || 0) + 1 }).eq("id", automation_id)
         }
       }
     }

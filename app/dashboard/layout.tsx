@@ -14,7 +14,6 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/automations", label: "Automations", icon: Zap },
   { href: "/dashboard/accounts", label: "IG Accounts", icon: Instagram },
-  { href: "/dashboard/logs", label: "Message Logs", icon: FileText },
   { href: "/dashboard/contacts", label: "Contacts", icon: Users },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },

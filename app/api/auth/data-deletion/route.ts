@@ -75,7 +75,6 @@ export async function POST(req: Request) {
 
       // Delete in dependency order
       if (wsIds.length > 0) {
-        await supabaseAdmin.from("message_logs").delete().in("workspace_id", wsIds)
         await supabaseAdmin.from("contacts").delete().in("workspace_id", wsIds)
       }
 

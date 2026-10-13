@@ -41,20 +41,22 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: false })
       .limit(20)
 
-    // 3. Get recent message logs
-    const { data: messageLogs } = await supabaseAdmin
-      .from("message_logs")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(20)
-
-    // 4. Get active automations
+    // 3. Get active automations and recent contacts
     const wsIds = (workspaces || []).map(w => w.id)
     const { data: automations } = wsIds.length > 0
       ? await supabaseAdmin
           .from("automations")
           .select("id, name, trigger_source, trigger_type, trigger_keywords, trigger_post_ids, is_active, total_sent, total_triggered")
           .in("workspace_id", wsIds)
+      : { data: [] }
+
+    const { data: recentContacts } = wsIds.length > 0
+      ? await supabaseAdmin
+          .from("contacts")
+          .select("id, ig_username, name, is_follower, tags, total_interactions, last_seen_at")
+          .in("workspace_id", wsIds)
+          .order("last_seen_at", { ascending: false })
+          .limit(20)
       : { data: [] }
 
     // 5. Check webhook subscription status for each workspace
@@ -116,7 +118,7 @@ export async function GET(request: NextRequest) {
       automations: automations || [],
       webhook_subscriptions: subscriptionChecks,
       recent_webhook_events: eventSummary,
-      recent_message_logs: messageLogs || [],
+      recent_contacts: recentContacts || [],
       webhook_events_error: whError?.message,
     })
   } catch (error: any) {

@@ -82,17 +82,15 @@ async function scheduleAutomationFollowUps(params: {
     return
   }
 
-  // Idempotency: Skip scheduling if a follow-up was already sent recently
-  const { data: existingFollowUp } = await supabaseAdmin
-    .from("message_logs")
-    .select("id")
+  // Idempotency: Skip scheduling if a follow-up was already sent
+  const { data: contact } = await supabaseAdmin
+    .from("contacts")
+    .select("tags")
     .eq("workspace_id", workspaceId)
-    .eq("automation_id", automation.id)
-    .eq("trigger_type", "follow_up")
-    .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-    .limit(1)
+    .eq("ig_user_id", recipientId)
+    .maybeSingle()
 
-  if (existingFollowUp && existingFollowUp.length > 0) {
+  if (contact?.tags?.includes(`gate_followup_sent:${automation.id}`)) {
     console.log(`[processor] 🛑 Follow-up already sent for automation ${automation.id} to ${recipientId}. Skipping schedule.`)
     return
   }
@@ -123,45 +121,18 @@ async function scheduleAutomationFollowUps(params: {
   }
 }
 
-/** Anti-Spam: Checks if a warning/retry message was already sent within the last 45s */
-async function isRecentRetrySent(workspaceId: string, automationId: string): Promise<boolean> {
-  const { data: recentRetry } = await supabaseAdmin
-    .from("message_logs")
-    .select("id")
+/** Anti-Spam: Checks if a warning/retry message was already sent to this recipient within the last 45s */
+async function isRecentRetrySent(workspaceId: string, senderId: string): Promise<boolean> {
+  const { data: contact } = await supabaseAdmin
+    .from("contacts")
+    .select("last_seen_at, tags")
     .eq("workspace_id", workspaceId)
-    .eq("automation_id", automationId)
-    .in("trigger_type", ["dm_reply_not_following", "postback_failed"])
-    .gte("created_at", new Date(Date.now() - 45000).toISOString())
-    .limit(1)
+    .eq("ig_user_id", senderId)
+    .maybeSingle()
 
-  return Boolean(recentRetry && recentRetry.length > 0)
-}
-
-/** Logs all sent or failed messages to message_logs */
-async function logMessage(
-  workspaceId: string,
-  automationId: string,
-  contactId: string,
-  triggerType: string,
-  triggerText: string,
-  messageSent: string,
-  status: string,
-  errorMessage?: string
-) {
-  try {
-    await supabaseAdmin.from("message_logs").insert({
-      workspace_id: workspaceId,
-      automation_id: automationId,
-      trigger_type: triggerType,
-      trigger_text: triggerText,
-      message_sent: messageSent,
-      status,
-      error_message: errorMessage || null,
-      sent_at: status === "sent" ? new Date().toISOString() : null,
-    })
-  } catch (err) {
-    console.error("[processor] Failed to log message:", err)
-  }
+  if (!contact?.last_seen_at) return false
+  const timeDiff = Date.now() - new Date(contact.last_seen_at).getTime()
+  return Boolean(contact.tags?.includes("retry_warned") && timeDiff < 45000)
 }
 
 // ============================================================================
@@ -271,7 +242,7 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
   // Check opt-out and anti-flooding
   const { data: contactRecord } = await supabaseAdmin
     .from("contacts")
-    .select("tags, last_seen_at")
+    .select("tags, last_seen_at, ig_username, name, total_interactions")
     .eq("workspace_id", workspace.id)
     .eq("ig_user_id", senderId)
     .maybeSingle()
@@ -310,7 +281,13 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
         { comment_id: commentId },
         buildFollowGateCard({ username: workspace.ig_username || "", ruleId: match.id })
       )
-      await logMessage(workspace.id, match.id, senderId, "comment", commentText, "[Follow Gate Sent]", cardRes.ok ? "sent" : "failed")
+
+      if (cardRes.ok) {
+        await supabaseAdmin
+          .from("workspaces")
+          .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
+          .eq("id", workspace.id)
+      }
 
       // Tag contact with pending follow gate
       const existingTags = contactRecord?.tags || []
@@ -332,8 +309,6 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
   // Send Direct Message
   const message = formatResponseMessage(match, userPlan)
   const result = await sendTextDM(workspace.ig_access_token, { comment_id: commentId }, message)
-  const errorDetail = result.ok ? undefined : (typeof result.error === "object" ? JSON.stringify(result.error) : String(result.error))
-  await logMessage(workspace.id, match.id, senderId, "comment", commentText, message, result.ok ? "sent" : "failed", errorDetail)
 
   // Update stats
   await supabaseAdmin
@@ -404,17 +379,17 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
   const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
   console.log(`[processor] Postback follow check for ${senderId}:`, followCheck)
 
+  const { data: currentContact } = await supabaseAdmin
+    .from("contacts")
+    .select("tags")
+    .eq("workspace_id", workspace.id)
+    .eq("ig_user_id", senderId)
+    .maybeSingle()
+
   if (followCheck.follows === true) {
     // Follower confirmed: Unlock content
-    const { data: currentContact } = await supabaseAdmin
-      .from("contacts")
-      .select("tags")
-      .eq("workspace_id", workspace.id)
-      .eq("ig_user_id", senderId)
-      .maybeSingle()
-
     const existingTags = currentContact?.tags || []
-    const newTags = Array.from(new Set([...existingTags.filter(t => t !== "follow_gate_pending"), `gate_unlocked:${automation.id}`]))
+    const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"), `gate_unlocked:${automation.id}`]))
     await supabaseAdmin
       .from("contacts")
       .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
@@ -423,9 +398,18 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
 
     const message = formatResponseMessage(automation, userPlan, "🎉 Thanks for following!")
     const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
-    await logMessage(workspace.id, automation.id, senderId, "postback_unlock", "I Followed! ✅", message, result.ok ? "sent" : "failed")
 
     if (result.ok) {
+      await supabaseAdmin
+        .from("workspaces")
+        .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
+        .eq("id", workspace.id)
+
+      await supabaseAdmin
+        .from("automations")
+        .update({ total_sent: (automation.total_sent || 0) + 1 })
+        .eq("id", automation.id)
+
       await scheduleAutomationFollowUps({
         workspaceId: workspace.id,
         recipientId: senderId,
@@ -436,11 +420,21 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
     }
   } else {
     // Not following: Check 45s cooldown before sending reminder
-    const recentRetry = await isRecentRetrySent(workspace.id, automation.id)
+    const recentRetry = await isRecentRetrySent(workspace.id, senderId)
     if (!recentRetry) {
       const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
       const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
-      await logMessage(workspace.id, automation.id, senderId, "postback_failed", "I Followed! ✅", retryMsg, result.ok ? "sent" : "failed")
+      if (result.ok) {
+        const existingTags = currentContact?.tags || []
+        await supabaseAdmin
+          .from("contacts")
+          .update({
+            tags: Array.from(new Set([...existingTags, "retry_warned"])),
+            last_seen_at: new Date().toISOString(),
+          })
+          .eq("workspace_id", workspace.id)
+          .eq("ig_user_id", senderId)
+      }
     } else {
       console.log(`[processor] ⏳ Sender ${senderId} already received a retry warning recently. Skipping duplicate.`)
     }
@@ -482,7 +476,6 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
 
     const stopMsg = "You have been unsubscribed from automated messages. You will not receive further automated replies. Reply START anytime to re-enable."
     await sendTextDM(workspace.ig_access_token, { id: senderId }, stopMsg)
-    await logMessage(workspace.id, "", senderId, "opt_out", rawMessageText, stopMsg, "sent")
     return
   }
 
@@ -497,7 +490,6 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
 
     const startMsg = "Welcome back! You have re-subscribed to automated messages."
     await sendTextDM(workspace.ig_access_token, { id: senderId }, startMsg)
-    await logMessage(workspace.id, "", senderId, "opt_in", rawMessageText, startMsg, "sent")
     return
   }
 
@@ -529,7 +521,7 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
       return
     }
 
-    const gateTag = dmContact?.tags?.find(t => t.startsWith("gate:"))
+    const gateTag = dmContact?.tags?.find((t: string) => t.startsWith("gate:"))
     const gatedAutoId = gateTag ? gateTag.replace("gate:", "") : null
     const followGatedAuto = gatedAutoId
       ? automations.find(a => a.id === gatedAutoId)
@@ -550,7 +542,7 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
       const canSend = await canSendDMNow(workspace.id)
       if (canSend) {
         const existingTags = dmContact?.tags || []
-        const newTags = Array.from(new Set([...existingTags.filter(t => t !== "follow_gate_pending"), `gate_unlocked:${followGatedAuto.id}`]))
+        const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"), `gate_unlocked:${followGatedAuto.id}`]))
         await supabaseAdmin
           .from("contacts")
           .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
@@ -559,9 +551,18 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
 
         const message = formatResponseMessage(followGatedAuto, userPlan, "🎉 Thanks for following!")
         const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
-        await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_unlock", messageText, message, result.ok ? "sent" : "failed")
 
         if (result.ok) {
+          await supabaseAdmin
+            .from("workspaces")
+            .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
+            .eq("id", workspace.id)
+
+          await supabaseAdmin
+            .from("automations")
+            .update({ total_sent: (followGatedAuto.total_sent || 0) + 1 })
+            .eq("id", followGatedAuto.id)
+
           await scheduleAutomationFollowUps({
             workspaceId: workspace.id,
             recipientId: senderId,
@@ -573,11 +574,21 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
       }
     } else {
       // Cooldown check before sending retry warning
-      const recentRetry = await isRecentRetrySent(workspace.id, followGatedAuto.id)
+      const recentRetry = await isRecentRetrySent(workspace.id, senderId)
       if (!recentRetry) {
         const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
         const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
-        await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_not_following", messageText, retryMsg, result.ok ? "sent" : "failed")
+        if (result.ok) {
+          const existingTags = dmContact?.tags || []
+          await supabaseAdmin
+            .from("contacts")
+            .update({
+              tags: Array.from(new Set([...existingTags, "retry_warned"])),
+              last_seen_at: new Date().toISOString(),
+            })
+            .eq("workspace_id", workspace.id)
+            .eq("ig_user_id", senderId)
+        }
       } else {
         console.log(`[processor] ⏳ Sender ${senderId} already received a retry warning in the last 45s. Suppressing duplicate.`)
       }
@@ -595,7 +606,6 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
 
   const message = formatResponseMessage(match, userPlan)
   const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
-  await logMessage(workspace.id, match.id, senderId, "dm", messageText, message, result.ok ? "sent" : "failed")
 
   await supabaseAdmin
     .from("workspaces")
