@@ -380,7 +380,7 @@ export async function processInstagramWebhook(body: any) {
                   }
                 }
               } else {
-                const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then tap "I Followed! ✅" above to unlock your link.`
+                const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
                 const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
                 await logMessage(workspace.id, automation.id, senderId, "postback_failed", "I Followed! ✅", retryMsg, result.ok ? "sent" : "failed")
               }
@@ -392,6 +392,19 @@ export async function processInstagramWebhook(body: any) {
         const rawMessageText = event.message?.text?.trim() || ""
         const messageText = rawMessageText.toLowerCase()
         if (!messageText) continue
+
+        // Prevent bot-to-bot ping pong loops (e.g. if two workspaces message each other or automated replies)
+        if (
+          rawMessageText.startsWith("🎉 Thanks for following") ||
+          rawMessageText.startsWith("🔒 It looks like you're not following") ||
+          rawMessageText.includes("— Powered by GiveReply") ||
+          rawMessageText.startsWith("One quick step") ||
+          rawMessageText.startsWith("Before you lose me") ||
+          rawMessageText.includes("unlock your link")
+        ) {
+          console.log(`[processor] 🤖 Ignoring automated bot message from ${senderId} to prevent loops: "${rawMessageText.slice(0, 40)}"`)
+          continue
+        }
 
         // Meta Compliance: Honor STOP / UNSUBSCRIBE / CANCEL / QUIT
         if (["stop", "unsubscribe", "cancel", "quit", "optout"].includes(messageText)) {
@@ -493,7 +506,7 @@ export async function processInstagramWebhook(body: any) {
                 continue
               }
             } else {
-              const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then tap "I Followed! ✅" or reply here to unlock your link.`
+              const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
               const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
               await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_not_following", messageText, retryMsg, result.ok ? "sent" : "failed")
               continue

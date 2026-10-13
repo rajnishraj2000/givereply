@@ -48,7 +48,7 @@ export function buildFollowGateCard(params: {
 }): IGCard {
   return {
     title: params.title ?? "One quick step 🔒",
-    subtitle: params.subtitle ?? `Follow @${params.username}, then tap "I Followed!" to get your link ✨`,
+    subtitle: params.subtitle ?? `Follow @${params.username}, then reply "DONE" or tap "I Followed!" ✨`,
     buttons: [
       { type: "web_url", url: `https://instagram.com/${params.username}`, title: "Follow" },
       { type: "postback", title: "I Followed! ✅", payload: `UNLOCK_CONTENT_${params.ruleId}` },
