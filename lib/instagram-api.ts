@@ -47,8 +47,8 @@ export function buildFollowGateCard(params: {
   subtitle?: string
 }): IGCard {
   return {
-    title: params.title ?? "Before you lose me 🔒",
-    subtitle: params.subtitle ?? `Follow @${params.username} to unlock this content!`,
+    title: params.title ?? "One quick step 🔒",
+    subtitle: params.subtitle ?? `Follow @${params.username}, then tap "I Followed!" to get your link ✨`,
     buttons: [
       { type: "web_url", url: `https://instagram.com/${params.username}`, title: "Follow" },
       { type: "postback", title: "I Followed! ✅", payload: `UNLOCK_CONTENT_${params.ruleId}` },
@@ -135,7 +135,7 @@ export function sleep(ms: number) {
 export async function subscribeAppToInstagram(token: string, igUserId?: string): Promise<SendResult> {
   try {
     // Try me/subscribed_apps first
-    let res = await fetch(`${GRAPH}/me/subscribed_apps?subscribed_fields=comments,messages&access_token=${encodeURIComponent(token)}`, {
+    let res = await fetch(`${GRAPH}/me/subscribed_apps?subscribed_fields=comments,messages,messaging_postbacks&access_token=${encodeURIComponent(token)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
     })
@@ -144,7 +144,7 @@ export async function subscribeAppToInstagram(token: string, igUserId?: string):
 
     if ((!res.ok || json.error) && igUserId) {
       // Fallback to explicit ID
-      res = await fetch(`${GRAPH}/${igUserId}/subscribed_apps?subscribed_fields=comments,messages&access_token=${encodeURIComponent(token)}`, {
+      res = await fetch(`${GRAPH}/${igUserId}/subscribed_apps?subscribed_fields=comments,messages,messaging_postbacks&access_token=${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       })

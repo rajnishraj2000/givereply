@@ -111,9 +111,10 @@ export async function POST(request: NextRequest) {
         }
         if (entry.messaging) {
           for (const msg of entry.messaging) {
-            if (msg.message && !msg.message.is_echo) {
-              const text = msg.message.text || ""
-              if (await shouldProcessWebhook(igUserId, text, "dm")) matchedAny = true
+            if (msg.postback) {
+              matchedAny = true
+            } else if (msg.message && !msg.message.is_echo) {
+              matchedAny = true
             }
           }
         }

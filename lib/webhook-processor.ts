@@ -322,7 +322,40 @@ export async function processInstagramWebhook(body: any) {
           return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
         })
 
-        if (!match) continue
+        if (!match) {
+          // Check if user is replying to a follow gate (e.g. typing "done", "followed", or replying in DM)
+          const followGatedAuto = automations.find(a => a.require_follow)
+          if (followGatedAuto) {
+            console.log(`[processor] Sender ${senderId} sent DM "${messageText}", checking follow status for gate on "${followGatedAuto.name}"...`)
+            const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+            console.log(`[processor] Text reply follow check:`, followCheck)
+
+            if (followCheck.follows === true) {
+              const canSend = await canSendDMNow(workspace.id)
+              if (canSend) {
+                await supabaseAdmin
+                  .from("contacts")
+                  .update({ is_follower: true, last_seen_at: new Date().toISOString() })
+                  .eq("workspace_id", workspace.id)
+                  .eq("ig_user_id", senderId)
+
+                let message = `🎉 Thanks for following!\n\n${followGatedAuto.response_message}`
+                if (followGatedAuto.include_link && followGatedAuto.link_url) message += `\n\n🔗 ${followGatedAuto.link_url}`
+                if (userPlan === "free") message += "\n\n— Powered by GiveReply"
+
+                const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
+                await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_unlock", messageText, message, result.ok ? "sent" : "failed")
+                continue
+              }
+            } else {
+              const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then tap "I Followed! ✅" or reply here to unlock your link.`
+              const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
+              await logMessage(workspace.id, followGatedAuto.id, senderId, "dm_reply_not_following", messageText, retryMsg, result.ok ? "sent" : "failed")
+              continue
+            }
+          }
+          continue
+        }
 
         console.log(`[processor] ✅ DM match found: "${match.name}"`)
 
