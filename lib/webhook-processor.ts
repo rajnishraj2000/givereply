@@ -157,18 +157,22 @@ export async function processInstagramWebhook(body: any) {
         const replyResult = await replyToComment(workspace.ig_access_token, commentId, publicReply)
         console.log(`[processor] Public reply result: ${replyResult.ok ? '✅ Sent' : '❌ Failed: ' + JSON.stringify(replyResult.error)}`)
 
-        // Follow gate check (Pro only)
+        // Follow gate check
         if (match.require_follow) {
           console.log(`[processor] Checking follow gate for sender ${senderId}`)
           const followResult = await verifyFollowStatus(senderId, workspace.ig_access_token)
           console.log(`[processor] Follow status: ${JSON.stringify(followResult)}`)
-          if (followResult.follows === false) {
-            await sendCardDM(
+          
+          // If not confirmed follower (either false or unverified consent)
+          if (followResult.follows !== true) {
+            console.log(`[processor] 🔒 Sender ${senderId} not confirmed follower (status: ${followResult.follows}). Sending Follow Gate card.`)
+            const cardRes = await sendCardDM(
               workspace.ig_access_token,
               { comment_id: commentId },
               buildFollowGateCard({ username: workspace.ig_username || "", ruleId: match.id })
             )
-            await logMessage(workspace.id, match.id, senderId, "comment", commentText, "[Follow Gate Sent]", "sent")
+            console.log(`[processor] Follow gate card result:`, cardRes)
+            await logMessage(workspace.id, match.id, senderId, "comment", commentText, "[Follow Gate Sent]", cardRes.ok ? "sent" : "failed")
             continue
           }
         }
@@ -263,6 +267,50 @@ export async function processInstagramWebhook(body: any) {
         if (event.read || event.delivery || event.message?.is_echo) continue
         const senderId = event.sender?.id
         if (!senderId || senderId === webhookId) continue
+
+        // Handle POSTBACK (e.g. Follow Gate "I Followed! ✅")
+        if (event.postback) {
+          const payload = event.postback.payload || ""
+          console.log(`[processor] 📥 Received postback from ${senderId}: "${payload}"`)
+
+          if (payload.startsWith("UNLOCK_CONTENT_")) {
+            const automationId = payload.replace("UNLOCK_CONTENT_", "")
+            const automation = automations.find(a => a.id === automationId)
+
+            if (automation) {
+              const canSend = await canSendDMNow(workspace.id)
+              if (!canSend) {
+                console.log(`[processor] ❌ Rate limited for workspace ${workspace.id}`)
+                throw new Error("RATE_LIMITED: Please retry later")
+              }
+
+              // User interacted with the button in DM, so user consent is now granted! Verify follow status
+              const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+              console.log(`[processor] Postback follow check for ${senderId}:`, followCheck)
+
+              if (followCheck.follows === true) {
+                // Update contact follower status
+                await supabaseAdmin
+                  .from("contacts")
+                  .update({ is_follower: true, last_seen_at: new Date().toISOString() })
+                  .eq("workspace_id", workspace.id)
+                  .eq("ig_user_id", senderId)
+
+                let message = `🎉 Thanks for following!\n\n${automation.response_message}`
+                if (automation.include_link && automation.link_url) message += `\n\n🔗 ${automation.link_url}`
+                if (userPlan === "free") message += "\n\n— Powered by GiveReply"
+
+                const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
+                await logMessage(workspace.id, automation.id, senderId, "postback_unlock", "I Followed! ✅", message, result.ok ? "sent" : "failed")
+              } else {
+                const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then tap "I Followed! ✅" above to unlock your link.`
+                const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
+                await logMessage(workspace.id, automation.id, senderId, "postback_failed", "I Followed! ✅", retryMsg, result.ok ? "sent" : "failed")
+              }
+            }
+          }
+          continue
+        }
 
         const messageText = event.message?.text?.toLowerCase().trim()
         if (!messageText) continue
