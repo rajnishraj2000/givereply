@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  applicationName: "GiveReply",
+  appleWebApp: {
+    title: "GiveReply",
+  },
   title: {
     default: "GiveReply — Instagram DM Automation for Creators & Businesses",
     template: "%s | GiveReply",

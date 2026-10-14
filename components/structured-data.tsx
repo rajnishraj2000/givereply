@@ -212,6 +212,7 @@ export function WebSiteSchema() {
     "@type": "WebSite",
     "@id": "https://givereply.com/#website",
     name: "GiveReply",
+    alternateName: ["Give Reply", "GiveReply.com", "givereply"],
     url: "https://givereply.com",
     description:
       "Instagram DM automation platform for creators and businesses. Turn post comments into leads, sales, and followers on autopilot.",
