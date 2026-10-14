@@ -125,6 +125,10 @@ export async function GET(request: NextRequest) {
 
     // 5. Upsert workspace
     console.log("[ig-callback] Step 5: Upserting workspace for user:", user.id, "ig_user_id:", finalIgUserId)
+    const { data: userProfile } = await supabaseAdmin.from("users").select("plan").eq("id", user.id).maybeSingle()
+    const userPlan = userProfile?.plan || "free"
+    const dmLimitMonth = userPlan === "pro" ? 0 : 1000
+
     const { data: upsertData, error: upsertError } = await supabaseAdmin.from("workspaces").upsert({
       user_id: user.id,
       name: profileData.name || finalUsername,
@@ -135,6 +139,7 @@ export async function GET(request: NextRequest) {
       fb_page_id: null,
       fb_page_token: null,
       is_active: true,
+      dm_limit_month: dmLimitMonth,
       ig_token_expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
     }, { onConflict: "ig_user_id" })
 
