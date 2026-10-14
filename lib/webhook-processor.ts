@@ -113,7 +113,7 @@ async function scheduleAutomationFollowUps(params: {
           user_plan: userPlan,
         },
         delay: step.delay_minutes * 60,
-        deduplicationId: `followup_${workspaceId}_${recipientId}_${automation.id}_${idx}_${Date.now()}`,
+        deduplicationId: `followup_${workspaceId}_${recipientId}_${automation.id}_${idx}`,
       })
     }
   } catch (qErr) {
@@ -289,8 +289,8 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
           .eq("id", workspace.id)
       }
 
-      // Tag contact with pending follow gate (clearing previous follow-up sent tag so new cycle can run)
-      const existingTags = (contactRecord?.tags || []).filter((t: string) => t !== `gate_followup_sent:${match.id}`)
+      // Tag contact with pending follow gate
+      const existingTags = contactRecord?.tags || []
       const newTags = Array.from(new Set([...existingTags, "follow_gate_pending", `gate:${match.id}`]))
       await supabaseAdmin.from("contacts").upsert({
         workspace_id: workspace.id,
@@ -329,10 +329,10 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
   try {
     const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
     if (typeof followCheck.follows === "boolean") isFollower = followCheck.follows
-  } catch {}
+  } catch { }
 
-  const existingTags = (contactRecord?.tags || []).filter((t: string) => t !== "follow_gate_pending" && t !== `gate_followup_sent:${match.id}`)
-  const newTags = Array.from(new Set([...existingTags, `gate_unlocked:${match.id}`]))
+  const existingTags = contactRecord?.tags || []
+  const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending"), `gate_unlocked:${match.id}`]))
   await supabaseAdmin.from("contacts").upsert({
     workspace_id: workspace.id,
     ig_user_id: senderId,
@@ -388,8 +388,8 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
 
   if (followCheck.follows === true) {
     // Follower confirmed: Unlock content
-    const existingTags = (currentContact?.tags || []).filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned" && t !== `gate_followup_sent:${automation.id}`)
-    const newTags = Array.from(new Set([...existingTags, `gate_unlocked:${automation.id}`]))
+    const existingTags = currentContact?.tags || []
+    const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"), `gate_unlocked:${automation.id}`]))
     await supabaseAdmin
       .from("contacts")
       .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
@@ -516,9 +516,9 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
   const dmAutomations = automations.filter(a => a.trigger_source === "dm")
   const match = (!isDoneReply || !hasPendingGate)
     ? dmAutomations.find(a => {
-        if (a.trigger_type === "any") return true
-        return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
-      })
+      if (a.trigger_type === "any") return true
+      return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
+    })
     : null  // Skip keyword matching — route to follow-gate unlock below
 
   // If no DM automation matched: Check if user is replying to unlock a pending Follow Gate
@@ -548,8 +548,8 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
     if (followCheck.follows === true) {
       const canSend = await canSendDMNow(workspace.id)
       if (canSend) {
-        const existingTags = (dmContact?.tags || []).filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned" && t !== `gate_followup_sent:${followGatedAuto.id}`)
-        const newTags = Array.from(new Set([...existingTags, `gate_unlocked:${followGatedAuto.id}`]))
+        const existingTags = dmContact?.tags || []
+        const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"), `gate_unlocked:${followGatedAuto.id}`]))
         await supabaseAdmin
           .from("contacts")
           .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
@@ -633,7 +633,7 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
     try {
       const profile = await fetchProfile(workspace.ig_access_token, senderId)
       if (profile?.username) igUsername = profile.username
-    } catch {}
+    } catch { }
   }
 
   let isFollower = dmContact?.is_follower ?? null
@@ -641,7 +641,7 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
     try {
       const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
       if (typeof followCheck.follows === "boolean") isFollower = followCheck.follows
-    } catch {}
+    } catch { }
   }
 
   await supabaseAdmin.from("contacts").upsert({

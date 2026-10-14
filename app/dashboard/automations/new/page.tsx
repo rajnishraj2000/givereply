@@ -62,7 +62,11 @@ export default function NewAutomationPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
-    setUserPlan(profile?.plan || "free")
+    const plan = profile?.plan || "free"
+    setUserPlan(plan)
+    if (canUseFollowGate(plan)) {
+      setRequireFollow(true)
+    }
     const { data: ws } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
     setWorkspaces(ws || [])
     if (ws && ws.length > 0) setWorkspaceId(ws[0].id)
