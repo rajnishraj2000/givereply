@@ -1,6 +1,8 @@
 # GiveReply
 
 > GiveReply is an Instagram DM automation platform built for creators and businesses worldwide. When someone comments a keyword on your Instagram post or Reel, GiveReply instantly sends them a Direct Message with your link, offer, or follow-up — fully automated.
+> 
+> Full comprehensive AI documentation: https://givereply.com/llms-full.txt
 
 ## What GiveReply Does
 

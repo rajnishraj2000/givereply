@@ -56,12 +56,20 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
       },
       // --------------------------------------------------
-      // AI Model Training Bots
-      // Allowed to ensure GiveReply is part of future LLM knowledge cutoffs.
+      // AI Model Training & Search Crawlers
+      // Allowed to ensure GiveReply is cited in LLM answers.
       // --------------------------------------------------
       {
-        // OpenAI, Anthropic, and Common Crawl training bots
-        userAgent: ["GPTBot", "ClaudeBot", "anthropic-ai", "CCBot"],
+        userAgent: [
+          "GPTBot",
+          "ClaudeBot",
+          "anthropic-ai",
+          "CCBot",
+          "Meta-ExternalAgent",
+          "Amazonbot",
+          "cohere-ai",
+          "Bytespider",
+        ],
         allow: "/",
       },
     ],

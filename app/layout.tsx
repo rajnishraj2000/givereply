@@ -2,7 +2,7 @@ import type React from "react"
 import type { Metadata } from "next"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
-import { OrganizationSchema, SoftwareApplicationSchema, WebSiteSchema } from "@/components/structured-data"
+import { OrganizationSchema, SoftwareApplicationSchema, WebSiteSchema, HowToAutomateInstagramDmSchema, FAQPageSchema } from "@/components/structured-data"
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://givereply.com"),
@@ -103,6 +103,8 @@ export default function RootLayout({
         <OrganizationSchema />
         <SoftwareApplicationSchema />
         <WebSiteSchema />
+        <HowToAutomateInstagramDmSchema />
+        <FAQPageSchema />
       </head>
       <body
         className={`${inter.className} antialiased bg-background text-foreground`}
