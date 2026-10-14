@@ -506,16 +506,23 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
     return
   }
 
-  // Check matching DM keyword automations
+  // DONE / "I followed" keywords: always intercept these for follow-gate unlock
+  // regardless of any DM keyword automations that might also match.
+  const DONE_KEYWORDS = ["done", "i followed", "followed", "i follow", "follow done", "i've followed", "ive followed"]
+  const isDoneReply = DONE_KEYWORDS.some(k => messageText === k || messageText.startsWith(k + " ") || messageText.includes(k))
+  const hasPendingGate = dmContact?.tags?.includes("follow_gate_pending")
+
+  // Check matching DM keyword automations (only if NOT a "done" reply with pending gate)
   const dmAutomations = automations.filter(a => a.trigger_source === "dm")
-  const match = dmAutomations.find(a => {
-    if (a.trigger_type === "any") return true
-    return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
-  })
+  const match = (!isDoneReply || !hasPendingGate)
+    ? dmAutomations.find(a => {
+        if (a.trigger_type === "any") return true
+        return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
+      })
+    : null  // Skip keyword matching — route to follow-gate unlock below
 
   // If no DM automation matched: Check if user is replying to unlock a pending Follow Gate
   if (!match) {
-    const hasPendingGate = dmContact?.tags?.includes("follow_gate_pending")
     if (!hasPendingGate) {
       console.log(`[processor] Sender ${senderId} sent non-keyword DM "${messageText}", but has no pending follow gate. Ignoring.`)
       return
