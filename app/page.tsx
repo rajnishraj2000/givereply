@@ -363,29 +363,45 @@ export default function LandingPage() {
       </section>
 
       {/* ━━━━━ Footer ━━━━━ */}
-      <footer className="border-t border-border py-12">
+      <footer className="border-t border-border py-14">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="grid sm:grid-cols-4 gap-8">
-            <div className="sm:col-span-2">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+            <div className="col-span-2">
               <div className="flex items-center gap-2 mb-4">
                 <Logo className="size-8" />
                 <span className="text-lg font-bold">GiveReply</span>
               </div>
-              <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
+              <p className="text-sm text-muted-foreground max-w-sm leading-relaxed mb-4">
                 The simplest Instagram DM automation tool for creators and businesses. Turn comments into conversations — on autopilot.
               </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary text-xs text-muted-foreground">
+                <span className="size-2 rounded-full bg-green-500 animate-pulse" />
+                Official Meta Graph API Partner
+              </div>
             </div>
+
             <div>
-              <h4 className="text-sm font-semibold mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#features" className="hover:text-foreground transition-colors">Features</a></li>
-                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a></li>
-                <li><a href="#faq" className="hover:text-foreground transition-colors">FAQ</a></li>
+              <h4 className="text-sm font-semibold mb-4">Features</h4>
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li><Link href="/features/comment-to-dm" className="hover:text-foreground transition-colors">Comment to DM</Link></li>
+                <li><Link href="/features/follower-gate" className="hover:text-foreground transition-colors">Follower Gate</Link></li>
+                <li><a href="#features" className="hover:text-foreground transition-colors">Follow-Up Messages</a></li>
+                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing (₹299/mo)</a></li>
               </ul>
             </div>
+
+            <div>
+              <h4 className="text-sm font-semibold mb-4">Compare</h4>
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
+                <li><Link href="/compare/manychat" className="hover:text-foreground transition-colors">ManyChat Alternative</Link></li>
+                <li><Link href="/compare/linktree" className="hover:text-foreground transition-colors">Linktree Alternative</Link></li>
+                <li><Link href="/tools/instagram-dm-script-generator" className="hover:text-foreground transition-colors">DM Script Generator</Link></li>
+              </ul>
+            </div>
+
             <div>
               <h4 className="text-sm font-semibold mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><Link href="/terms" className="hover:text-foreground transition-colors">Terms & Conditions</Link></li>
                 <li><Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
                 <li><Link href="/refunds" className="hover:text-foreground transition-colors">Refund Policy</Link></li>
@@ -393,8 +409,9 @@ export default function LandingPage() {
               </ul>
             </div>
           </div>
-          <div className="mt-10 pt-8 border-t border-border text-center text-xs text-muted-foreground">
-            © {new Date().getFullYear()} GiveReply. All rights reserved.
+          <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+            <p>© {new Date().getFullYear()} GiveReply. All rights reserved.</p>
+            <p>Built for creators worldwide. Safe & compliant with Meta policies.</p>
           </div>
         </div>
       </footer>

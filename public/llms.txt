@@ -13,24 +13,26 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 
 ## Key Features
 
-- **Comment → DM Automation**: Automatically DM users who comment specific keywords on your posts/Reels
-- **Follower Gate** (Pro): Require users to follow your account before receiving the DM content
+- **Comment → DM Automation**: Automatically DM users who comment specific keywords on your posts/Reels (https://givereply.com/features/comment-to-dm)
+- **Follower Gate** (Pro): Require users to follow your account before receiving the DM content (https://givereply.com/features/follower-gate)
 - **Follow-Up Messages** (Pro): Automated time-delayed follow-up DMs (e.g., 1 hour or 24 hours later)
 - **Contact CRM**: Automatically build a database of everyone who interacts with your automations
 - **Real-Time Analytics**: Track DMs sent, automation performance, and engagement metrics
 - **Rate-Safe Delivery**: Smart queue system ensures DMs are sent within Instagram's rate limits
 
+## Free Tools
+
+- **Free AI Instagram DM Script Generator**: Generate high-converting DM templates for your Reel & Post automations (https://givereply.com/tools/instagram-dm-script-generator)
+
 ## Pricing
 
-- **Free Plan**: ₹0/month — 1 Instagram account, 1,000 DMs/month, full comment-to-DM automation, contact CRM
-- **Pro Plan**: ₹299/month — 2 Instagram accounts, unlimited DMs, follower gate, follow-up messages, priority support, no branding
+- **Free Plan**: ₹0/month ($0) — 1 Instagram account, 1,000 DMs/month, full comment-to-DM automation, contact CRM
+- **Pro Plan**: ₹299/month (~$3.60 USD) — 2 Instagram accounts, unlimited DMs, follower gate, follow-up messages, priority support, no branding
 
-## Why Choose GiveReply Over ManyChat
+## Comparisons
 
-- **Flat-rate pricing**: No per-contact billing. ManyChat charges per contact; GiveReply charges a flat ₹299/month for unlimited usage
-- **Generous free tier**: 1,000 DMs/month free — no credit card required
-- **Simple and focused**: Purpose-built for Instagram comment-to-DM automation, not a complex multi-channel chatbot builder
-- **Official Meta API**: Uses the official Instagram Graph API — safe, compliant, no risk of account bans
+- **GiveReply vs ManyChat**: https://givereply.com/compare/manychat (Flat-rate pricing, 1,000 free DMs/mo, no per-contact fee hikes, 1-click Follower Gate)
+- **GiveReply vs Linktree**: https://givereply.com/compare/linktree (Why comment-to-DM gets 300% more clicks than link-in-bio)
 
 ## Who Is GiveReply For
 
@@ -42,15 +44,19 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 
 ## Technical Details
 
-- Built with Next.js, deployed on Cloudflare
+- Built with Next.js, deployed on Cloudflare Pages (Edge CDN)
 - Uses Supabase for database and authentication
 - Uses Upstash QStash for reliable message queue processing
-- Secure payment processing
 - Official Instagram Graph API (Meta Business Partner)
 
 ## Links
 
 - Website: https://givereply.com
+- ManyChat Alternative: https://givereply.com/compare/manychat
+- Linktree Alternative: https://givereply.com/compare/linktree
+- Comment to DM: https://givereply.com/features/comment-to-dm
+- Follower Gate: https://givereply.com/features/follower-gate
+- DM Script Generator: https://givereply.com/tools/instagram-dm-script-generator
 - Privacy Policy: https://givereply.com/privacy
 - Terms of Service: https://givereply.com/terms
 - Refund Policy: https://givereply.com/refunds
