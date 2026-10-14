@@ -243,8 +243,11 @@ export default function LinktreeComparisonPage() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-6 border-t border-border text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} GiveReply. Linktree is a trademark of Linktree Pty Ltd.
+      <footer className="py-8 px-6 border-t border-border text-center text-xs text-muted-foreground max-w-4xl mx-auto leading-relaxed">
+        <p className="mb-2">© {new Date().getFullYear()} GiveReply. All rights reserved.</p>
+        <p className="text-[11px] text-muted-foreground/80">
+          <strong>Disclaimer:</strong> Linktree is a registered trademark of Linktree Pty Ltd. GiveReply is an independent product and has no affiliation, endorsement, or sponsorship with Linktree Pty Ltd. All comparison data, conversion rates, and features are gathered from publicly available sources as of October 2026 and are provided strictly for truthful, factual informational and comparative purposes.
+        </p>
       </footer>
     </div>
   )
