@@ -289,8 +289,8 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
           .eq("id", workspace.id)
       }
 
-      // Tag contact with pending follow gate
-      const existingTags = contactRecord?.tags || []
+      // Tag contact with pending follow gate (clean out any old gate_unlocked or retry_warned tags)
+      const existingTags = (contactRecord?.tags || []).filter((t: string) => t !== `gate_unlocked:${match.id}` && t !== "retry_warned")
       const newTags = Array.from(new Set([...existingTags, "follow_gate_pending", `gate:${match.id}`]))
       await supabaseAdmin.from("contacts").upsert({
         workspace_id: workspace.id,
@@ -366,7 +366,7 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
   if (!payload.startsWith("UNLOCK_CONTENT_")) return
 
   const automationId = payload.replace("UNLOCK_CONTENT_", "")
-  const automation = automations.find(a => a.id === automationId)
+  const automation = automations.find(a => a.id === automationId) || automations.find(a => a.require_follow)
   if (!automation) return
 
   const canSend = await canSendDMNow(workspace.id)
@@ -375,9 +375,18 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
     throw new Error("RATE_LIMITED: Please retry later")
   }
 
-  // Verify follow status
-  const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
-  console.log(`[processor] Postback follow check for ${senderId}:`, followCheck)
+  // Tolerant follow check for postback click ("I Followed! ✅")
+  // The user clicked the button asserting they followed.
+  // Because is_user_follow_business is often delayed or returns null,
+  // we treat null/error as assumed following and only block if API definitively returns false.
+  let apiConfirmedFollowing = false
+  try {
+    const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+    apiConfirmedFollowing = followCheck.follows !== false
+    console.log(`[processor] Postback follow check for ${senderId}:`, followCheck)
+  } catch {
+    apiConfirmedFollowing = true
+  }
 
   const { data: currentContact } = await supabaseAdmin
     .from("contacts")
@@ -386,10 +395,13 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
     .eq("ig_user_id", senderId)
     .maybeSingle()
 
-  if (followCheck.follows === true) {
-    // Follower confirmed: Unlock content
+  if (apiConfirmedFollowing) {
+    // Follower confirmed / trusted: Unlock content
     const existingTags = currentContact?.tags || []
-    const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"), `gate_unlocked:${automation.id}`]))
+    const newTags = Array.from(new Set([
+      ...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"),
+      `gate_unlocked:${automation.id}`
+    ]))
     await supabaseAdmin
       .from("contacts")
       .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
@@ -417,9 +429,11 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
         accessToken: workspace.ig_access_token,
         userPlan,
       })
+    } else {
+      console.warn(`[processor] ❌ sendTextDM postback failed for ${senderId}:`, result.error)
     }
   } else {
-    // Not following: Check 45s cooldown before sending reminder
+    // API explicitly returned follows === false
     const recentRetry = await isRecentRetrySent(workspace.id, senderId)
     if (!recentRetry) {
       const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
@@ -513,6 +527,7 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
     "done", "i followed", "followed", "i follow", "follow done",
     "i've followed", "ive followed", "i have followed", "i already followed",
     "already followed", "i did it", "did it", "completed", "i completed",
+    "follwed", "folloed", "dne", "yes done", "done!", "done.",
   ]
   const isDoneReply = DONE_KEYWORDS.some(k => {
     const kl = k.toLowerCase()
@@ -520,18 +535,19 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
   })
   const hasPendingGate = dmContact?.tags?.includes("follow_gate_pending")
 
-  // Check matching DM keyword automations (only if NOT a "done" reply with pending gate)
+  // Check matching DM keyword automations (only if NOT a "done" reply)
   const dmAutomations = automations.filter(a => a.trigger_source === "dm")
-  const match = (!isDoneReply || !hasPendingGate)
+  const match = (!isDoneReply)
     ? dmAutomations.find(a => {
       if (a.trigger_type === "any") return true
       return a.trigger_keywords && keywordMatches(a.trigger_keywords, messageText)
     })
     : null  // Skip keyword matching — route to follow-gate unlock below
 
-  // If no DM automation matched: Check if user is replying to unlock a pending Follow Gate
+  // If no DM automation matched (or user replied "done"): Check Follow Gate unlock
   if (!match) {
-    if (!hasPendingGate) {
+    // If not a done reply AND no pending gate, ignore random DM text
+    if (!isDoneReply && !hasPendingGate) {
       console.log(`[processor] Sender ${senderId} sent non-keyword DM "${messageText}", but has no pending follow gate. Ignoring.`)
       return
     }
@@ -542,19 +558,12 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
       ? automations.find(a => a.id === gatedAutoId)
       : automations.find(a => a.require_follow)
 
-    if (!followGatedAuto) return
-
-    // If already unlocked, do not send duplicates
-    if (dmContact?.tags?.includes(`gate_unlocked:${followGatedAuto.id}`)) {
-      console.log(`[processor] Sender ${senderId} already unlocked automation ${followGatedAuto.id}. Skipping duplicate send.`)
+    if (!followGatedAuto) {
+      console.log(`[processor] No follow-gated automation found for sender ${senderId}. Ignoring.`)
       return
     }
 
-    // When user explicitly types "done"/"followed", we trust their word.
-    // The is_user_follow_business Instagram API field is unreliable and often
-    // returns undefined even for real followers, causing false negatives.
-    // We do a best-effort check but always unlock on an explicit text reply.
-    console.log(`[processor] Sender ${senderId} sent DM "${messageText}" with pending gate for "${followGatedAuto.name}", unlocking content (trust-on-done strategy)...`)
+    console.log(`[processor] Sender ${senderId} sent DM "${messageText}" unlocking follow gate for "${followGatedAuto.name}"...`)
 
     // Best-effort follow API check (non-blocking on failure)
     let apiConfirmedFollowing = false
@@ -571,7 +580,10 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
       const canSend = await canSendDMNow(workspace.id)
       if (canSend) {
         const existingTags = dmContact?.tags || []
-        const newTags = Array.from(new Set([...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"), `gate_unlocked:${followGatedAuto.id}`]))
+        const newTags = Array.from(new Set([
+          ...existingTags.filter((t: string) => t !== "follow_gate_pending" && t !== "retry_warned"),
+          `gate_unlocked:${followGatedAuto.id}`
+        ]))
         await supabaseAdmin
           .from("contacts")
           .update({ is_follower: true, tags: newTags, last_seen_at: new Date().toISOString() })
