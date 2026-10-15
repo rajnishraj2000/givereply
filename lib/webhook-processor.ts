@@ -508,8 +508,16 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
 
   // DONE / "I followed" keywords: always intercept these for follow-gate unlock
   // regardless of any DM keyword automations that might also match.
-  const DONE_KEYWORDS = ["done", "i followed", "followed", "i follow", "follow done", "i've followed", "ive followed"]
-  const isDoneReply = DONE_KEYWORDS.some(k => messageText === k || messageText.startsWith(k + " ") || messageText.includes(k))
+  // messageText is already .toLowerCase() so all matches are inherently case-insensitive.
+  const DONE_KEYWORDS = [
+    "done", "i followed", "followed", "i follow", "follow done",
+    "i've followed", "ive followed", "i have followed", "i already followed",
+    "already followed", "i did it", "did it", "completed", "i completed",
+  ]
+  const isDoneReply = DONE_KEYWORDS.some(k => {
+    const kl = k.toLowerCase()
+    return messageText === kl || messageText.startsWith(kl + " ") || messageText.includes(kl)
+  })
   const hasPendingGate = dmContact?.tags?.includes("follow_gate_pending")
 
   // Check matching DM keyword automations (only if NOT a "done" reply with pending gate)
