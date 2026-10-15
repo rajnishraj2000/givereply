@@ -115,13 +115,18 @@ export async function fetchProfile(token: string, igUserId: string): Promise<{ u
 
 export async function verifyFollowStatus(igScopedId: string, pageAccessToken: string): Promise<{ follows: boolean | null; error?: "auth" | "transient" }> {
   try {
+    // NOTE: is_user_follow_business is unreliable — Instagram often returns undefined
+    // even for real followers. Treat missing field as null (inconclusive), not false.
     const url = `${GRAPH}/${igScopedId}?fields=is_user_follow_business&access_token=${pageAccessToken}`
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+    const response = await fetch(url, { signal: AbortSignal.timeout(6000) })
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) return { follows: null, error: "auth" }
       return { follows: null, error: "transient" }
     }
     const data = await response.json()
+    if (data.error) return { follows: null, error: "transient" }
+    // If field is absent/undefined, return null (inconclusive) not false
+    if (data.is_user_follow_business === undefined) return { follows: null }
     return { follows: data.is_user_follow_business === true }
   } catch (error: any) {
     return { follows: null, error: "transient" }

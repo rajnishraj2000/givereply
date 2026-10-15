@@ -550,10 +550,24 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
       return
     }
 
-    console.log(`[processor] Sender ${senderId} sent DM "${messageText}" with pending gate for "${followGatedAuto.name}", checking follow status...`)
-    const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+    // When user explicitly types "done"/"followed", we trust their word.
+    // The is_user_follow_business Instagram API field is unreliable and often
+    // returns undefined even for real followers, causing false negatives.
+    // We do a best-effort check but always unlock on an explicit text reply.
+    console.log(`[processor] Sender ${senderId} sent DM "${messageText}" with pending gate for "${followGatedAuto.name}", unlocking content (trust-on-done strategy)...`)
 
-    if (followCheck.follows === true) {
+    // Best-effort follow API check (non-blocking on failure)
+    let apiConfirmedFollowing = false
+    try {
+      const followCheck = await verifyFollowStatus(senderId, workspace.ig_access_token)
+      // Only block if API explicitly returned false (not null/undefined/error)
+      apiConfirmedFollowing = followCheck.follows !== false
+      console.log(`[processor] Follow API result for ${senderId}:`, followCheck)
+    } catch {
+      apiConfirmedFollowing = true // API error → give benefit of the doubt
+    }
+
+    if (apiConfirmedFollowing) {
       const canSend = await canSendDMNow(workspace.id)
       if (canSend) {
         const existingTags = dmContact?.tags || []
@@ -585,13 +599,15 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
             accessToken: workspace.ig_access_token,
             userPlan,
           })
+        } else {
+          console.warn(`[processor] ❌ sendTextDM failed for ${senderId}:`, result.error)
         }
       }
     } else {
-      // Cooldown check before sending retry warning
+      // API explicitly returned follows=false (rare, only trust this if no error)
       const recentRetry = await isRecentRetrySent(workspace.id, senderId)
       if (!recentRetry) {
-        const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" (or tap "I Followed! ✅" on mobile) to unlock your link.`
+        const retryMsg = `🔒 It looks like you're not following @${workspace.ig_username || "us"} yet!\n\nPlease follow @${workspace.ig_username || "us"}, then reply "DONE" to unlock your link.`
         const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, retryMsg)
         if (result.ok) {
           const existingTags = dmContact?.tags || []
