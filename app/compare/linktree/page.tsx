@@ -14,6 +14,20 @@ export const metadata: Metadata = {
     title: "GiveReply vs Linktree — Why Auto-DM Destroys Link-in-Bio",
     description: "Compare the 5-step Linktree friction with 1-click Instagram Auto-DM delivery. See the conversion rate benchmarks.",
     url: "https://givereply.com/compare/linktree",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "GiveReply vs Linktree — Auto-DM vs Bio Link",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "GiveReply vs Linktree — Why Auto-DM Destroys Link-in-Bio",
+    description: "Compare the 5-step Linktree friction with 1-click Instagram Auto-DM delivery.",
+    images: ["/og-image.png"],
   },
 }
 

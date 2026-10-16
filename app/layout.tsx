@@ -43,11 +43,20 @@ export const metadata: Metadata = {
     siteName: "GiveReply",
     locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "GiveReply — Instagram DM Automation for Creators & Businesses",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "GiveReply — Instagram DM Automation for Creators",
     description: "Turn every comment into a conversation. Automate Instagram DMs and grow on autopilot. Free forever.",
+    images: ["/og-image.png"],
   },
   robots: {
     index: true,

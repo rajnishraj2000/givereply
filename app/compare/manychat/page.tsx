@@ -14,6 +14,20 @@ export const metadata: Metadata = {
     title: "GiveReply vs ManyChat — The #1 Creator-Friendly Alternative",
     description: "Say goodbye to ManyChat's contact tax. Enjoy flat-rate Instagram DM automation with follower gates and zero per-subscriber markups.",
     url: "https://givereply.com/compare/manychat",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "GiveReply vs ManyChat — Instagram DM Automation",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "GiveReply vs ManyChat — The #1 Creator-Friendly Alternative",
+    description: "Say goodbye to ManyChat's contact tax. Enjoy flat-rate Instagram DM automation.",
+    images: ["/og-image.png"],
   },
 }
 

@@ -14,6 +14,20 @@ export const metadata: Metadata = {
     title: "Instagram Comment to DM Automation — Instant Link Delivery",
     description: "Convert Instagram comments into direct message leads on autopilot. Built-in human jitter delays and 100% Meta Graph API compliance.",
     url: "https://givereply.com/features/comment-to-dm",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Instagram Comment to DM Automation — GiveReply",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Instagram Comment to DM Automation — GiveReply",
+    description: "Convert Instagram comments into direct message leads on autopilot.",
+    images: ["/og-image.png"],
   },
 }
 

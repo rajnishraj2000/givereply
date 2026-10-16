@@ -14,6 +14,20 @@ export const metadata: Metadata = {
     title: "Instagram Follower Gate — Convert Comments into Real Followers",
     description: "Require users to follow your account before your link is unlocked. Works seamlessly inside Instagram DMs with official Meta API compliance.",
     url: "https://givereply.com/features/follower-gate",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Instagram Follower Gate — GiveReply",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Instagram Follower Gate — GiveReply",
+    description: "Require users to follow your account before your link is unlocked.",
+    images: ["/og-image.png"],
   },
 }
 
