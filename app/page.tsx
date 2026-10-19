@@ -149,10 +149,6 @@ export default function LandingPage() {
                   <Lock className="size-3.5 text-emerald-500" />
                   <span>100% Ban-Safe & Compliant</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/60 border border-border">
-                  <Check className="size-3.5 text-emerald-500" />
-                  <span>No Password Required</span>
-                </div>
               </div>
             </div>
 
