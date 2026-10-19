@@ -5,27 +5,12 @@ import Link from "next/link"
 import { Logo } from "@/components/logo"
 import {
   MessageSquare, Zap, Shield, Users, BarChart3, Crown, Check, ChevronDown,
-  ChevronRight, ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star
+  ChevronRight, ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star,
+  ShieldCheck, Lock, GraduationCap, ShoppingBag, Briefcase
 } from "lucide-react"
 import { FAQPageSchema } from "@/components/structured-data"
 
-/* ─────────────── Animated Counter ─────────────── */
-function Counter({ target, suffix = "" }: { target: number; suffix?: string }) {
-  const [count, setCount] = useState(0)
-  useEffect(() => {
-    const duration = 2000
-    const steps = 60
-    const increment = target / steps
-    let current = 0
-    const timer = setInterval(() => {
-      current += increment
-      if (current >= target) { setCount(target); clearInterval(timer) }
-      else setCount(Math.floor(current))
-    }, duration / steps)
-    return () => clearInterval(timer)
-  }, [target])
-  return <span className="animate-counter">{count.toLocaleString()}{suffix}</span>
-}
+
 
 /* ─────────────── FAQ Item ─────────────── */
 function FaqItem({ q, a }: { q: string; a: string }) {
@@ -153,14 +138,21 @@ export default function LandingPage() {
                   See How It Works <Eye className="size-4" />
                 </a>
               </div>
-              {/* Social proof */}
-              <div className="mt-10 flex items-center gap-8 text-sm text-muted-foreground">
-                <div className="flex -space-x-2">
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className="size-8 rounded-full border-2 border-background bg-gradient-to-br from-purple-400 to-pink-400" style={{ opacity: 1 - i * 0.15 }} />
-                  ))}
+
+              {/* Security & Compliance Badges */}
+              <div className="mt-8 flex flex-wrap items-center gap-y-2.5 gap-x-3 text-xs text-muted-foreground">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/60 border border-border">
+                  <ShieldCheck className="size-3.5 text-emerald-500" />
+                  <span>Official Meta Graph API</span>
                 </div>
-                <span>Trusted by <span className="text-foreground font-semibold">500+</span> creators</span>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/60 border border-border">
+                  <Lock className="size-3.5 text-emerald-500" />
+                  <span>100% Ban-Safe & Compliant</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/60 border border-border">
+                  <Check className="size-3.5 text-emerald-500" />
+                  <span>No Password Required</span>
+                </div>
               </div>
             </div>
 
@@ -172,22 +164,58 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ━━━━━ Stats Bar ━━━━━ */}
-      <section className="border-y border-border bg-card/50">
-        <div className="mx-auto max-w-7xl px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          {[
-            { label: "DMs Sent", value: 50000, suffix: "+" },
-            { label: "Creators", value: 500, suffix: "+" },
-            { label: "Avg Open Rate", value: 92, suffix: "%" },
-            { label: "Time Saved", value: 120, suffix: "hrs" },
-          ].map((stat) => (
-            <div key={stat.label}>
-              <p className="text-3xl font-bold tracking-tight">
-                <Counter target={stat.value} suffix={stat.suffix} />
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{stat.label}</p>
-            </div>
-          ))}
+      {/* ━━━━━ Built For Audience Bar ━━━━━ */}
+      <section className="border-y border-border bg-card/40 backdrop-blur-sm relative">
+        <div className="mx-auto max-w-7xl px-6 py-12">
+          <div className="text-center mb-8">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Built for high-engagement Instagram accounts
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              {
+                icon: Sparkles,
+                title: "Content Creators",
+                badge: "Grow & Monetize",
+                desc: "Send freebies, YouTube links, templates, and newsletter invites automatically from Reels.",
+              },
+              {
+                icon: GraduationCap,
+                title: "Coaches & Educators",
+                badge: "Book & Educate",
+                desc: "Deliver lead magnets, course previews, and discovery call calendar links on autopilot.",
+              },
+              {
+                icon: ShoppingBag,
+                title: "E-Commerce & DTC",
+                badge: "Convert Comments",
+                desc: "Instantly drop exclusive discount codes and product links right when buyer intent is highest.",
+              },
+              {
+                icon: Briefcase,
+                title: "Agencies & Teams",
+                badge: "Scale Clients",
+                desc: "Manage multiple client automations with zero manual DM handling and zero ban risk.",
+              },
+            ].map((audience) => (
+              <div
+                key={audience.title}
+                className="rounded-xl border border-border/80 bg-background/50 p-5 hover:border-primary/40 hover:bg-card/60 transition-all group"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="size-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                    <audience.icon className="size-4" />
+                  </div>
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">
+                    {audience.badge}
+                  </span>
+                </div>
+                <h3 className="font-semibold text-sm mb-1 text-foreground">{audience.title}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">{audience.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -352,7 +380,7 @@ export default function LandingPage() {
             Ready to automate your <span className="gradient-text">Instagram DMs</span>?
           </h2>
           <p className="mt-6 text-lg text-muted-foreground max-w-xl mx-auto">
-            Join 500+ creators who are saving hours every week with automated DM responses. Start free — upgrade when you&apos;re ready.
+            Save hours every week with automated DM responses. Start free — upgrade when you&apos;re ready.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/signup" className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow">
