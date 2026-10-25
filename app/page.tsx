@@ -8,7 +8,7 @@ import {
   ChevronRight, ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star,
   ShieldCheck, Lock, GraduationCap, ShoppingBag, Briefcase
 } from "lucide-react"
-import { FAQPageSchema } from "@/components/structured-data"
+import { FAQPageSchema, SoftwareApplicationSchema, HowToAutomateInstagramDmSchema } from "@/components/structured-data"
 
 
 
@@ -85,6 +85,8 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background overflow-hidden">
       <FAQPageSchema />
+      <SoftwareApplicationSchema />
+      <HowToAutomateInstagramDmSchema />
       {/* ━━━━━ Navbar ━━━━━ */}
       <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
         <div className="mx-auto max-w-7xl flex items-center justify-between px-6 h-16">

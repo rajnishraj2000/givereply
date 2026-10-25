@@ -76,13 +76,6 @@ export function SoftwareApplicationSchema() {
           "2 Instagram accounts, unlimited automated DMs, follower gate (require follow to unlock link), automated follow-up sequences, priority support, and 100% white-label (no GiveReply branding).",
       },
     ],
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.9",
-      reviewCount: "142",
-      bestRating: "5",
-      worstRating: "1",
-    },
     featureList: [
       "Comment to DM Automation",
       "Follower Gate (require follow to unlock link)",
