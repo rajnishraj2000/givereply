@@ -1,5 +1,5 @@
 // Edge-compatible HMAC-SHA256 using the Web Crypto API
-// Used for verifying Razorpay and Meta webhook signatures
+// Used for verifying Dodo Payments and Meta webhook signatures
 
 export async function hmacSHA256(key: string, message: string): Promise<string> {
   const encoder = new TextEncoder()

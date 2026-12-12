@@ -4,79 +4,125 @@ import { hmacSHA256, timingSafeEqual } from "@/lib/edge-crypto"
 
 export const runtime = 'edge'
 
-// POST: Razorpay webhook for subscription lifecycle events
+// POST: Dodo Payments webhook for subscription lifecycle events
 export async function POST(req: Request) {
   try {
     const rawBody = await req.text()
 
-    // --- FIX #1: Webhook signature verification is now MANDATORY ---
-    // Previously this was skipped when RAZORPAY_WEBHOOK_SECRET was unset,
-    // allowing anyone to POST forged events to manipulate user plans.
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET
+    // Webhook signature verification is MANDATORY
+    const webhookSecret = process.env.DODO_PAYMENTS_WEBHOOK_KEY
     if (!webhookSecret) {
-      console.error("[razorpay-webhook] RAZORPAY_WEBHOOK_SECRET is not configured — rejecting request")
+      console.error("[dodo-webhook] DODO_PAYMENTS_WEBHOOK_KEY is not configured — rejecting request")
       return NextResponse.json({ error: "Webhook secret not configured" }, { status: 500 })
     }
 
-    const signature = req.headers.get("x-razorpay-signature")
+    const signature = req.headers.get("webhook-signature")
     if (!signature) {
       return NextResponse.json({ error: "Missing signature header" }, { status: 401 })
     }
 
     const expected = await hmacSHA256(webhookSecret, rawBody)
-    // --- FIX #5: Use timing-safe comparison ---
     if (!timingSafeEqual(signature, expected)) {
-      console.error("[razorpay-webhook] Invalid signature — rejecting request")
+      console.error("[dodo-webhook] Invalid signature — rejecting request")
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
     }
 
     const body = JSON.parse(rawBody)
-    const event = body.event
-    const payload = body.payload
+    const eventType = body.type
+    const data = body.data
 
-    console.log(`[razorpay-webhook] Event: ${event}`)
+    console.log(`[dodo-webhook] Event: ${eventType}`)
 
-    // --- FIX #6: Log raw webhook events for audit trail ---
+    // Log raw webhook events for audit trail
     await supabaseAdmin.from("webhook_events").insert({
-      event_type: event,
+      event_type: eventType,
       payload: body,
       processed: false,
     })
 
-    switch (event) {
-      case "payment.captured": {
-        // Payment successful — plan already activated via verify-payment
-        // Mark the webhook event as processed
+    switch (eventType) {
+      case "subscription.active": {
+        // Subscription activated — upgrade user to Pro
+        const userId = data?.metadata?.user_id
+        if (userId && typeof userId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+          // Upgrade user plan
+          await supabaseAdmin.from("users").upsert({
+            id: userId,
+            plan: "pro",
+            updated_at: new Date().toISOString(),
+          })
+
+          // Create/update subscription record
+          await supabaseAdmin.from("subscriptions").insert({
+            user_id: userId,
+            dodo_subscription_id: data.subscription_id || null,
+            dodo_payment_id: data.payment_id || null,
+            plan: "pro",
+            status: "active",
+            amount: 299,
+            currency: "INR",
+            current_period_start: new Date().toISOString(),
+            current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          })
+
+          // Update workspace limits — 0 = unlimited
+          await supabaseAdmin.from("workspaces")
+            .update({ dm_limit_month: 0 })
+            .eq("user_id", userId)
+
+          console.log(`[dodo-webhook] Upgraded user ${userId} to Pro plan`)
+        } else {
+          console.warn("[dodo-webhook] subscription.active event missing or invalid user_id in metadata")
+        }
         break
       }
-      case "subscription.cancelled":
-      case "subscription.halted": {
-        // Downgrade user to free
-        const notes = payload.subscription?.entity?.notes
-        const userId = notes?.user_id
 
-        // Validate userId is a valid UUID before using it in queries
+      case "subscription.cancelled":
+      case "subscription.expired":
+      case "subscription.failed": {
+        // Downgrade user to Free
+        const userId = data?.metadata?.user_id
         if (userId && typeof userId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
           await supabaseAdmin.from("users").update({ plan: "free" }).eq("id", userId)
           await supabaseAdmin.from("subscriptions").update({ status: "cancelled" }).eq("user_id", userId).eq("status", "active")
           await supabaseAdmin.from("workspaces").update({ dm_limit_month: 1000 }).eq("user_id", userId)
-          console.log(`[razorpay-webhook] Downgraded user ${userId} to free plan`)
+          console.log(`[dodo-webhook] Downgraded user ${userId} to free plan`)
         } else {
-          console.warn("[razorpay-webhook] Subscription event missing or invalid user_id in notes")
+          console.warn("[dodo-webhook] Subscription event missing or invalid user_id in metadata")
         }
         break
       }
-      case "payment.failed": {
-        console.warn("[razorpay-webhook] Payment failed:", JSON.stringify(payload).substring(0, 500))
+
+      case "payment.succeeded": {
+        // Recurring payment succeeded — extend subscription
+        const userId = data?.metadata?.user_id
+        if (userId && typeof userId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+          // Extend the active subscription's period
+          await supabaseAdmin.from("subscriptions")
+            .update({
+              current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+              updated_at: new Date().toISOString(),
+            })
+            .eq("user_id", userId)
+            .eq("status", "active")
+
+          console.log(`[dodo-webhook] Extended subscription for user ${userId}`)
+        }
         break
       }
+
+      case "payment.failed": {
+        console.warn("[dodo-webhook] Payment failed:", JSON.stringify(data).substring(0, 500))
+        break
+      }
+
+      default:
+        console.log(`[dodo-webhook] Unhandled event type: ${eventType}`)
     }
 
-    // Mark webhook event as processed
-    // (best-effort — we already returned 200 so Razorpay won't retry)
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("[razorpay-webhook] Error:", error)
+    console.error("[dodo-webhook] Error:", error)
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 })
   }
 }

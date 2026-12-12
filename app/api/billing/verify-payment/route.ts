@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { hmacSHA256, timingSafeEqual, toBase64 } from "@/lib/edge-crypto"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { PLANS } from "@/lib/plans"
 
 export const runtime = 'edge'
 
-// POST: Verify Razorpay payment and activate Pro plan
+// POST: Verify Dodo Payments subscription and activate Pro plan
+// Called after user is redirected back from Dodo checkout
 export async function POST(req: Request) {
   try {
     const supabase = await createClient()
@@ -14,76 +14,69 @@ export async function POST(req: Request) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const body = await req.json()
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body
+    const { subscription_id } = body
 
-    // --- FIX #3: Validate all required fields are present and non-empty ---
-    if (
-      !razorpay_order_id || typeof razorpay_order_id !== "string" ||
-      !razorpay_payment_id || typeof razorpay_payment_id !== "string" ||
-      !razorpay_signature || typeof razorpay_signature !== "string"
-    ) {
+    if (!subscription_id || typeof subscription_id !== "string") {
       return NextResponse.json(
-        { error: "Missing required payment fields" },
+        { error: "Missing subscription_id" },
         { status: 400 }
       )
     }
 
-    // Verify signature
-    const keyId = process.env.RAZORPAY_KEY_ID
-    const keySecret = process.env.RAZORPAY_KEY_SECRET
-    if (!keySecret || !keyId) {
-      return NextResponse.json({ error: "Razorpay not configured" }, { status: 500 })
+    const apiKey = process.env.DODO_PAYMENTS_API_KEY
+    const environment = process.env.DODO_PAYMENTS_ENVIRONMENT || "test_mode"
+
+    if (!apiKey) {
+      return NextResponse.json({ error: "Dodo Payments not configured" }, { status: 500 })
     }
 
-    const expectedSignature = await hmacSHA256(keySecret, `${razorpay_order_id}|${razorpay_payment_id}`)
+    const baseUrl = environment === "live_mode"
+      ? "https://api.dodopayments.com"
+      : "https://test.dodopayments.com"
 
-    // --- FIX #4: Use timing-safe comparison to prevent side-channel attacks ---
-    if (!timingSafeEqual(expectedSignature, razorpay_signature)) {
-      console.error(`[billing] Signature mismatch for user: ${user.id}, order: ${razorpay_order_id}`)
-      return NextResponse.json({ error: "Invalid signature" }, { status: 400 })
+    // Fetch subscription details from Dodo Payments API
+    const subRes = await fetch(`${baseUrl}/subscriptions/${subscription_id}`, {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+      },
+    })
+    const subData = await subRes.json()
+
+    if (!subRes.ok) {
+      console.error("[billing] Dodo subscription fetch failed:", subData)
+      return NextResponse.json({ error: "Subscription verification failed" }, { status: 400 })
     }
 
-    console.log(`[billing] Signature verified successfully for user: ${user.id}`)
+    // Verify the subscription is active
+    if (subData.status !== "active") {
+      console.log(`[billing] Subscription ${subscription_id} status: ${subData.status} (not active yet)`)
+      return NextResponse.json({ 
+        success: false, 
+        status: subData.status,
+        message: "Subscription is not yet active. It will be activated via webhook." 
+      })
+    }
 
-    // --- FIX #2: Idempotency — reject if this payment_id was already processed ---
+    // Verify the user_id in metadata matches the authenticated user
+    const metadataUserId = subData.metadata?.user_id
+    if (metadataUserId && metadataUserId !== user.id) {
+      console.error(`[billing] User mismatch: auth=${user.id}, metadata=${metadataUserId}`)
+      return NextResponse.json({ error: "User mismatch" }, { status: 403 })
+    }
+
+    // Idempotency — check if this subscription was already processed
     const { data: existingSub } = await supabaseAdmin
       .from("subscriptions")
       .select("id")
-      .eq("razorpay_payment_id", razorpay_payment_id)
+      .eq("dodo_subscription_id", subscription_id)
       .maybeSingle()
 
     if (existingSub) {
-      console.warn(`[billing] Duplicate payment verification attempt: ${razorpay_payment_id}`)
-      return NextResponse.json({ success: true, message: "Payment already processed" })
+      console.warn(`[billing] Duplicate verification attempt: ${subscription_id}`)
+      return NextResponse.json({ success: true, message: "Subscription already processed" })
     }
 
-    // --- Server-side amount verification: confirm payment amount with Razorpay API ---
-    const paymentRes = await fetch(`https://api.razorpay.com/v1/payments/${razorpay_payment_id}`, {
-      headers: {
-        Authorization: "Basic " + toBase64(`${keyId}:${keySecret}`),
-      },
-    })
-    const paymentData = await paymentRes.json()
-
-    if (paymentData.error) {
-      console.error("[billing] Razorpay payment fetch failed:", paymentData.error)
-      return NextResponse.json({ error: "Payment verification failed" }, { status: 400 })
-    }
-
-    const expectedAmountPaise = PLANS.pro.price * 100 // ₹299 → 29900 paise
-    if (paymentData.amount !== expectedAmountPaise || paymentData.currency !== "INR") {
-      console.error(
-        `[billing] Amount mismatch! Expected: ${expectedAmountPaise} INR, Got: ${paymentData.amount} ${paymentData.currency}`
-      )
-      return NextResponse.json({ error: "Payment amount mismatch" }, { status: 400 })
-    }
-
-    if (paymentData.status !== "captured") {
-      console.error(`[billing] Payment not captured. Status: ${paymentData.status}`)
-      return NextResponse.json({ error: "Payment not captured" }, { status: 400 })
-    }
-
-    // Activate Pro plan (upsert ensures the user row is created if missing)
+    // Activate Pro plan
     const { error: userError } = await supabaseAdmin.from("users").upsert({
       id: user.id,
       email: user.email,
@@ -95,7 +88,8 @@ export async function POST(req: Request) {
     // Create subscription record
     const { error: subError } = await supabaseAdmin.from("subscriptions").insert({
       user_id: user.id,
-      razorpay_payment_id,
+      dodo_subscription_id: subscription_id,
+      dodo_payment_id: subData.payment_id || null,
       plan: "pro",
       status: "active",
       amount: PLANS.pro.price,
@@ -105,9 +99,9 @@ export async function POST(req: Request) {
     })
     if (subError) console.error("[billing] Failed to insert subscription:", subError)
 
-    // Update workspace limits
+    // Update workspace limits — 0 = unlimited
     const { error: wsError } = await supabaseAdmin.from("workspaces")
-      .update({ dm_limit_month: 0 }) // 0 = unlimited
+      .update({ dm_limit_month: 0 })
       .eq("user_id", user.id)
     if (wsError) console.error("[billing] Failed to update workspace:", wsError)
 

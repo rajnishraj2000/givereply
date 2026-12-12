@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS public.users (
     name            VARCHAR(255),
     avatar_url      TEXT,
     plan            VARCHAR(50) DEFAULT 'free',
-    razorpay_customer_id VARCHAR(255),
+    razorpay_customer_id VARCHAR(255),  -- DEPRECATED: kept for migration, use dodo_customer_id
+    dodo_customer_id    VARCHAR(255),
     created_at      TIMESTAMPTZ DEFAULT NOW(),
     updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
@@ -107,8 +108,10 @@ CREATE TABLE IF NOT EXISTS public.contacts (
 CREATE TABLE IF NOT EXISTS public.subscriptions (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id                 UUID REFERENCES public.users(id) ON DELETE CASCADE,
-    razorpay_subscription_id VARCHAR(255),
-    razorpay_payment_id     VARCHAR(255),
+    razorpay_subscription_id VARCHAR(255),  -- DEPRECATED: kept for migration
+    razorpay_payment_id     VARCHAR(255),  -- DEPRECATED: kept for migration
+    dodo_subscription_id    VARCHAR(255),
+    dodo_payment_id         VARCHAR(255),
     plan                    VARCHAR(50) NOT NULL DEFAULT 'free',
     status                  VARCHAR(50) DEFAULT 'active',
     amount                  INTEGER DEFAULT 0,

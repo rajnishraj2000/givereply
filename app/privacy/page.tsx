@@ -63,7 +63,7 @@ export default function PrivacyPage() {
           <li><strong>Meta/Instagram</strong> — To send DMs and read comments via the Instagram Graph API, as authorized by you</li>
           <li><strong>Supabase</strong> — Our database provider, for secure data storage</li>
           <li><strong>Upstash</strong> — For message queue processing and rate limiting</li>
-          <li><strong>Razorpay</strong> — For payment processing (Pro plan only)</li>
+          <li><strong>Dodo Payments</strong> — For payment processing (Pro plan only)</li>
           <li><strong>Cloudflare</strong> — For hosting and content delivery</li>
         </ul>
 
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
           <li>All data is transmitted over HTTPS/TLS encryption</li>
           <li>Instagram access tokens are stored securely in our database</li>
           <li>Webhook payloads are verified using HMAC-SHA256 signature verification</li>
-          <li>Payment processing is handled by PCI-compliant Razorpay — we never store card details</li>
+          <li>Payment processing is handled by PCI-compliant Dodo Payments — we never store card details</li>
           <li>API endpoints are protected with authentication and rate limiting</li>
         </ul>
         <p>While we strive to use commercially acceptable means to protect your data, no method of electronic storage or transmission is 100% secure.</p>

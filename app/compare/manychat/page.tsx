@@ -83,7 +83,7 @@ export default function ManyChatComparisonPage() {
     },
     {
       feature: "Indian Payments & UPI Support",
-      givereply: "✅ Native UPI, GPay, PhonePe, Cards (Razorpay)",
+      givereply: "✅ Native UPI, GPay, PhonePe, Cards (Dodo Payments)",
       manychat: "❌ International cards only (USD recurring billing)",
       winner: "givereply",
     },

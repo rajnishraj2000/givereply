@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { Crown, Check, ArrowRight, Shield, Clock, Zap, MessageSquare, Loader2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { PLANS, getPlanConfig, getDMUsagePercent } from "@/lib/plans"
@@ -11,8 +12,34 @@ export default function BillingPage() {
   const [monthlyDMs, setMonthlyDMs] = useState(0)
   const [loading, setLoading] = useState(true)
   const [upgrading, setUpgrading] = useState(false)
+  const searchParams = useSearchParams()
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    // If returning from Dodo checkout, verify the subscription
+    const subscriptionId = searchParams.get("subscription_id")
+    if (subscriptionId) {
+      verifySubscription(subscriptionId)
+    }
+    loadData()
+  }, [])
+
+  async function verifySubscription(subscriptionId: string) {
+    try {
+      const res = await fetch("/api/billing/verify-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscription_id: subscriptionId }),
+      })
+      const data = await res.json()
+      if (data.success) {
+        // Remove query params and reload
+        window.history.replaceState({}, "", "/dashboard/billing")
+        window.location.reload()
+      }
+    } catch (err) {
+      console.error("Subscription verification failed:", err)
+    }
+  }
 
   async function loadData() {
     const supabase = createClient()
@@ -47,67 +74,11 @@ export default function BillingPage() {
       const data = await res.json()
       if (data.error) throw new Error(data.error)
 
-      // Open Razorpay checkout
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || data.key_id,
-        amount: data.amount,
-        currency: data.currency,
-        name: "GiveReply",
-        description: "Pro Plan — Monthly",
-        order_id: data.order_id,
-        handler: async function (response: any) {
-          // Verify payment
-          const verifyRes = await fetch("/api/billing/verify-payment", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
-          })
-          const verifyData = await verifyRes.json()
-          if (verifyData.success) {
-            window.location.reload()
-          } else {
-            alert(verifyData.error || "Payment verification failed.")
-          }
-        },
-        prefill: { email: user?.email, name: user?.name },
-        theme: { color: "#7C3AED" },
-      }
-
-      // @ts-ignore - Razorpay loaded via script
-      if (typeof window !== "undefined" && (window as any).Razorpay) {
-        const rzp = new (window as any).Razorpay(options)
-        rzp.on('payment.failed', function (response: any){
-          alert("Payment failed: " + response.error.description);
-        });
-        rzp.open()
-        setUpgrading(false)
+      // Redirect to Dodo Payments checkout
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url
       } else {
-        // Load Razorpay script dynamically
-        const script = document.createElement("script")
-        script.src = "https://checkout.razorpay.com/v1/checkout.js"
-        script.onload = () => {
-          try {
-            const rzp = new (window as any).Razorpay(options)
-            rzp.on('payment.failed', function (response: any){
-              alert("Payment failed: " + response.error.description);
-            });
-            rzp.open()
-          } catch (e: any) {
-            console.error("Razorpay init error:", e)
-            alert("Failed to initialize payment gateway.")
-          } finally {
-            setUpgrading(false)
-          }
-        }
-        script.onerror = () => {
-          alert("Failed to load payment gateway. Please disable your adblocker and try again.")
-          setUpgrading(false)
-        }
-        document.body.appendChild(script)
+        throw new Error("No checkout URL received")
       }
     } catch (err: any) {
       console.error("Upgrade failed:", err)
