@@ -34,12 +34,25 @@ export async function GET(request: NextRequest) {
       .select("id, ig_user_id, ig_username, ig_access_token, is_active, dm_count_month, created_at")
       .eq("user_id", user.id)
 
-    // 2. Get recent webhook events (last 20)
-    const { data: webhookEvents, error: whError } = await supabaseAdmin
-      .from("webhook_events")
-      .select("id, event_type, processed, created_at, payload")
-      .order("created_at", { ascending: false })
-      .limit(20)
+    // 2. Get recent webhook events scoped strictly to this user's connected Instagram accounts
+    const userIgIds = new Set((workspaces || []).map(w => String(w.ig_user_id)).filter(Boolean))
+    let webhookEvents: any[] = []
+    let whError: any = null
+
+    if (userIgIds.size > 0) {
+      const { data: rawEvents, error } = await supabaseAdmin
+        .from("webhook_events")
+        .select("id, event_type, processed, received_at, payload")
+        .order("received_at", { ascending: false })
+        .limit(50)
+
+      whError = error
+      webhookEvents = (rawEvents || [])
+        .filter((e: any) =>
+          (e.payload?.entry || []).some((en: any) => userIgIds.has(String(en.id)))
+        )
+        .slice(0, 20)
+    }
 
     // 3. Get active automations and recent contacts
     const wsIds = (workspaces || []).map(w => w.id)
@@ -92,20 +105,22 @@ export async function GET(request: NextRequest) {
       webhook_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/instagram/webhook`,
     }
 
-    // 7. Summarize webhook events
-    const eventSummary = (webhookEvents || []).map(e => ({
-      id: e.id,
-      event_type: e.event_type,
-      processed: e.processed,
-      created_at: e.created_at,
-      has_entry: !!e.payload?.entry,
-      entry_count: e.payload?.entry?.length || 0,
-      // Extract key info from payload without exposing tokens
-      entry_ids: (e.payload?.entry || []).map((en: any) => en.id),
-      has_changes: (e.payload?.entry || []).some((en: any) => en.changes?.length > 0),
-      has_messaging: (e.payload?.entry || []).some((en: any) => en.messaging?.length > 0),
-      change_fields: (e.payload?.entry || []).flatMap((en: any) => (en.changes || []).map((c: any) => c.field)),
-    }))
+    // 7. Summarize webhook events (only entries owned by this user)
+    const eventSummary = webhookEvents.map(e => {
+      const ownedEntries = (e.payload?.entry || []).filter((en: any) => userIgIds.has(String(en.id)))
+      return {
+        id: e.id,
+        event_type: e.event_type,
+        processed: e.processed,
+        received_at: e.received_at,
+        has_entry: ownedEntries.length > 0,
+        entry_count: ownedEntries.length,
+        entry_ids: ownedEntries.map((en: any) => en.id),
+        has_changes: ownedEntries.some((en: any) => en.changes?.length > 0),
+        has_messaging: ownedEntries.some((en: any) => en.messaging?.length > 0),
+        change_fields: ownedEntries.flatMap((en: any) => (en.changes || []).map((c: any) => c.field)),
+      }
+    })
 
     return NextResponse.json({
       timestamp: new Date().toISOString(),

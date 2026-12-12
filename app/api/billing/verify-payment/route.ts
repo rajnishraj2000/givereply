@@ -57,9 +57,9 @@ export async function POST(req: Request) {
       })
     }
 
-    // Verify the user_id in metadata matches the authenticated user
+    // Verify the user_id in metadata is present and matches the authenticated user
     const metadataUserId = subData.metadata?.user_id
-    if (metadataUserId && metadataUserId !== user.id) {
+    if (!metadataUserId || metadataUserId !== user.id) {
       console.error(`[billing] User mismatch: auth=${user.id}, metadata=${metadataUserId}`)
       return NextResponse.json({ error: "User mismatch" }, { status: 403 })
     }

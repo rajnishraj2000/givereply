@@ -1,7 +1,42 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { canUseFollowGate, canUseFollowUp } from "@/lib/plans"
 
 export const runtime = 'edge'
+
+function sanitizeAutomationPayload(body: Record<string, any>, userPlan: string) {
+  const allowed: Record<string, any> = {}
+
+  if (typeof body.workspace_id === "string") allowed.workspace_id = body.workspace_id
+  if (typeof body.name === "string") allowed.name = body.name
+  if (typeof body.type === "string") allowed.type = body.type
+  if (typeof body.is_active === "boolean") allowed.is_active = body.is_active
+  if (typeof body.trigger_type === "string") allowed.trigger_type = body.trigger_type
+  if (Array.isArray(body.trigger_keywords)) {
+    allowed.trigger_keywords = body.trigger_keywords.filter((k): k is string => typeof k === "string")
+  }
+  if (Array.isArray(body.trigger_post_ids)) {
+    allowed.trigger_post_ids = body.trigger_post_ids.filter((id): id is string => typeof id === "string")
+  }
+  if (typeof body.trigger_source === "string") allowed.trigger_source = body.trigger_source
+  if (typeof body.response_message === "string") allowed.response_message = body.response_message
+  if (Array.isArray(body.response_variants)) {
+    allowed.response_variants = body.response_variants.filter((v): v is string => typeof v === "string")
+  }
+  if (typeof body.include_link === "boolean") allowed.include_link = body.include_link
+  if (typeof body.link_url === "string" || body.link_url === null) allowed.link_url = body.link_url
+  if (typeof body.require_email === "boolean") allowed.require_email = body.require_email
+
+  // Enforce Pro-only features server-side
+  if (typeof body.require_follow === "boolean") {
+    allowed.require_follow = body.require_follow && canUseFollowGate(userPlan)
+  }
+  if (Array.isArray(body.follow_up_steps)) {
+    allowed.follow_up_steps = canUseFollowUp(userPlan) ? body.follow_up_steps : []
+  }
+
+  return allowed
+}
 
 // GET: List automations for current user
 export async function GET() {
@@ -25,9 +60,14 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
+  const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
+  const userPlan = profile?.plan || "free"
+
   const body = await req.json()
+  const payload = sanitizeAutomationPayload(body, userPlan)
+
   const { data, error } = await supabase.from("automations").insert({
-    ...body,
+    ...payload,
     user_id: user.id,
   }).select().single()
 
@@ -41,8 +81,16 @@ export async function PATCH(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
+  const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
+  const userPlan = profile?.plan || "free"
+
   const body = await req.json()
-  const { id, ...updates } = body
+  const { id } = body
+  if (!id || typeof id !== "string") {
+    return NextResponse.json({ error: "Missing id" }, { status: 400 })
+  }
+
+  const updates = sanitizeAutomationPayload(body, userPlan)
 
   const { data, error } = await supabase
     .from("automations")

@@ -1,20 +1,27 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { supabaseAdmin } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
 
 export const runtime = 'edge'
 
 export async function GET(request: NextRequest) {
   try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const workspaceId = request.nextUrl.searchParams.get("workspace_id")
     if (!workspaceId) {
       return NextResponse.json({ error: "Missing workspace_id" }, { status: 400 })
     }
 
-    const { data: workspace, error: wsError } = await supabaseAdmin
+    const { data: workspace, error: wsError } = await supabase
       .from("workspaces")
       .select("ig_access_token, ig_user_id")
       .eq("id", workspaceId)
-      .single()
+      .eq("user_id", user.id)
+      .maybeSingle()
 
     if (wsError || !workspace) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 })

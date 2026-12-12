@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server"
+import { verifySignatureAppRouter } from "@upstash/qstash/nextjs"
 import { supabaseAdmin } from "@/lib/supabase/admin"
 import { sendTextDM } from "@/lib/instagram-api"
 
 export const runtime = 'edge'
 
-export async function POST(req: Request) {
+async function handler(req: Request) {
   try {
     const body = await req.json()
     const { workspace_id, recipient_id, message, access_token, automation_id, user_plan } = body
@@ -96,4 +97,9 @@ export async function POST(req: Request) {
     console.error("[follow-up] Error:", error)
     return NextResponse.json({ error: "Failed" }, { status: 500 })
   }
+}
+
+// Verify Upstash QStash signature on every incoming request (instantiated lazily so builds without env vars succeed)
+export async function POST(req: Request) {
+  return verifySignatureAppRouter(handler)(req)
 }

@@ -18,5 +18,7 @@ async function handler(req: Request) {
   }
 }
 
-// Wrap the handler with QStash signature verification for security
-export const POST = verifySignatureAppRouter(handler)
+// Wrap the handler with QStash signature verification lazily so builds without QStash env vars succeed
+export async function POST(req: Request) {
+  return verifySignatureAppRouter(handler)(req)
+}

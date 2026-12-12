@@ -61,7 +61,7 @@ Built with **Next.js 16 (App Router)**, **Supabase**, **Upstash (QStash + Redis)
 2. Client calls `POST /api/billing/create-order`, which creates a Dodo Payments subscription checkout session (`POST /subscriptions`) for `DODO_PAYMENTS_PRODUCT_ID_PRO` with `user_id` metadata and returns `checkout_url`.
 3. User completes payment on Dodo's hosted checkout and returns to `/dashboard/billing?subscription_id=...`.
 4. Client calls `POST /api/billing/verify-payment` to verify active status with Dodo's API, update `public.users.plan = 'pro'`, insert into `public.subscriptions`, and set workspace `dm_limit_month = 0` (unlimited).
-5. `POST /api/billing/webhook` verifies `webhook-signature` via HMAC-SHA256 (`DODO_PAYMENTS_WEBHOOK_KEY`), logs events to `webhook_events`, and handles `subscription.active`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `payment.succeeded`, and `payment.failed`.
+5. `POST /api/billing/webhook` verifies Dodo Standard Webhooks signatures (`webhook-id`, `webhook-timestamp`, `webhook-signature`) via `Webhooks` from `@dodopayments/nextjs`, logs events to `webhook_events`, and handles `subscription.active`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `payment.succeeded`, and `payment.failed`.
 
 ---
 
@@ -194,7 +194,7 @@ Open [http://localhost:3000](http://localhost:3000). To test Instagram or Dodo P
 | `/api/billing/sync` | `GET` | Syncs current plan and auto-downgrades expired Pro plans |
 | `/api/debug/webhooks` | `GET` | Authenticated diagnostics for env config, subscriptions, and recent webhook logs |
 
-> **Security Note (`middleware.ts`)**: `middleware.ts` enforces authentication on `/dashboard/*` and `/api/billing/*`, `/api/automations/*`, `/api/contacts/*`, `/api/instagram/connect`, and `/api/auth/delete-account`. Make sure external webhook callers or route matchers are configured appropriately for your deployment environment.
+> **Security Note (`middleware.ts`)**: `middleware.ts` enforces Supabase session authentication on `/dashboard/*`, `/api/billing/*` (excluding `/api/billing/webhook`, which is verified by Dodo cryptographic webhook signature), `/api/automations/*`, `/api/contacts/*`, `/api/instagram/connect`, `/api/instagram/media`, `/api/instagram/subscribe`, `/api/debug/*`, and `/api/auth/delete-account`. Both `/api/qstash/process-webhook` and `/api/qstash/send-followup` enforce Upstash QStash signature verification.
 
 ---
 

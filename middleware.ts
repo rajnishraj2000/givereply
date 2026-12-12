@@ -7,12 +7,31 @@ const PROTECTED_API_ROUTES = [
   "/api/automations",
   "/api/contacts",
   "/api/instagram/connect",
+  "/api/instagram/media",
+  "/api/instagram/subscribe",
+  "/api/debug/",
   "/api/auth/delete-account",
+]
+
+// External webhook endpoints authenticated via cryptographic signature in their route handlers
+const PUBLIC_API_ROUTES = [
+  "/api/billing/webhook",
 ]
 
 export async function middleware(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+
+  // Skip auth checks for external signature-verified webhooks
+  const pathname = request.nextUrl.pathname
+  if (PUBLIC_API_ROUTES.some(route => pathname.startsWith(route))) {
+    const res = NextResponse.next()
+    res.headers.set("X-Content-Type-Options", "nosniff")
+    res.headers.set("X-Frame-Options", "DENY")
+    res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
+    res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return res
+  }
 
   // Skip auth checks if Supabase is not configured (e.g. during build)
   if (!supabaseUrl || !supabaseAnonKey) {
@@ -87,6 +106,9 @@ export const config = {
     "/api/automations/:path*",
     "/api/contacts/:path*",
     "/api/instagram/connect",
+    "/api/instagram/media",
+    "/api/instagram/subscribe",
+    "/api/debug/:path*",
     "/api/auth/delete-account",
   ],
 }

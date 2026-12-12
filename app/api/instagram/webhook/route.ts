@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { hmacSHA256 } from "@/lib/edge-crypto"
+import { hmacSHA256, timingSafeEqual } from "@/lib/edge-crypto"
 
 export const runtime = 'edge'
 
@@ -30,21 +30,27 @@ export async function POST(request: NextRequest) {
     const rawBody = await request.text()
     console.log("[webhook] 📥 POST received. Body length:", rawBody.length, "bytes")
 
-    // Validate signature
+    // Validate signature (fail closed unless explicitly disabled for local debugging)
     const signature = request.headers.get("x-hub-signature-256")
-    if (APP_SECRET && signature) {
+    const skipSigCheck = process.env.DISABLE_WEBHOOK_SIGNATURE_CHECK === "true"
+    if (!skipSigCheck) {
+      if (!APP_SECRET) {
+        console.error("[webhook] ❌ INSTAGRAM_APP_SECRET is not configured — rejecting request")
+        return NextResponse.json({ error: "Webhook secret not configured" }, { status: 500 })
+      }
+      if (!signature) {
+        console.warn("[webhook] ❌ Missing x-hub-signature-256 header — rejecting request")
+        return NextResponse.json({ error: "Missing signature" }, { status: 401 })
+      }
       const hash = await hmacSHA256(APP_SECRET, rawBody)
       const expected = "sha256=" + hash
-      const sigMatch = signature === expected
-      console.log("[webhook] Signature check:", sigMatch ? "✅ Valid" : "❌ MISMATCH", "| Expected:", expected.slice(0, 30) + "...", "| Got:", signature.slice(0, 30) + "...")
+      const sigMatch = timingSafeEqual(signature, expected)
+      console.log("[webhook] Signature check:", sigMatch ? "✅ Valid" : "❌ MISMATCH")
       if (!sigMatch) {
-        if (process.env.DISABLE_WEBHOOK_SIGNATURE_CHECK !== "true") {
-          return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
-        }
-        console.warn("[webhook] ⚠️ Signature mismatch IGNORED (DISABLE_WEBHOOK_SIGNATURE_CHECK=true)")
+        return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
       }
     } else {
-      console.log("[webhook] Signature check skipped. APP_SECRET set:", !!APP_SECRET, "| Signature header:", !!signature)
+      console.warn("[webhook] ⚠️ Signature verification bypassed (DISABLE_WEBHOOK_SIGNATURE_CHECK=true)")
     }
 
     const body = JSON.parse(rawBody)
