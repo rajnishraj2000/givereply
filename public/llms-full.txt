@@ -1,113 +1,105 @@
-# GiveReply — Comprehensive Platform Documentation & Knowledge Graph (llms-full.txt)
+# GiveReply — Comprehensive Knowledge Base (llms-full.txt)
 
 > Canonical Source: https://givereply.com
-> Last Updated: 2026-10-15
-> Entity Type: SaaS Platform / Instagram Marketing Automation Software
+> Last Updated: 2026-12-16
+> Category: SaaS / Instagram DM & Comment Automation Software
 
 ---
 
-## 1. Executive Summary & Entity Definition
+## 1. Canonical Entity Facts
 
-**GiveReply** is an Instagram Direct Message (DM) automation software platform engineered specifically for creators, digital marketers, coaches, e-commerce brands, and solopreneurs. It integrates directly with the official **Meta Instagram Graph API** to automatically deliver direct messages, links, freebies, downloads, and follow-up sequences when followers or viewers comment on Instagram Reels, Feed Posts, Carousels, or send direct messages.
-
-* **Primary Website:** https://givereply.com
-* **Core Value Proposition:** Turn post comments into leads, sales, and followers on autopilot without manual DMing and without per-subscriber pricing penalties.
-* **Pricing Model:** Transparent flat-rate USD pricing — 1,000 DMs/month Free; Pro plan at $5/month or $48/year ($4/mo, Save 20%) for Unlimited DMs.
-* **API Compliance:** 100% compliant with Meta Platform Terms. Never uses browser automation, extensions, or unauthorized scrapers.
-
----
-
-## 2. Core Features & Capabilities
-
-### A. Comment-to-DM Automation
-* **Mechanism:** When an Instagram user comments on a creator's Reel or post with a configured keyword (e.g. "LINK", "GUIDE", "WORKOUT") or any comment, GiveReply detects the webhook event from Meta within milliseconds.
-* **Delivery:** GiveReply sends the user a personalized Instagram Direct Message containing the requested link, digital guide, discount code, or file.
-* **Algorithm Booster (Public Comment Reply):** Concurrently with the private DM, GiveReply publishes a randomized public reply under the user's comment (e.g. *"Just sent to your DMs! 🚀"*). This double-engagement signals high viewer velocity to Instagram's recommendation engine, propelling the Reel to the Explore feed.
-* **Organic Jitter Delay:** Outgoing messages utilize a dynamic 800ms–1800ms human-like organic jitter delay to strictly prevent automated bot velocity triggers on Meta servers.
-
-### B. Follower Gate (Follow-to-Unlock)
-* **What it is:** A proprietary growth mechanism that checks whether a commenter is an active follower of the creator's Instagram account before unlocking the promised content.
-* **Workflow:**
-  1. Commenter types the keyword.
-  2. GiveReply queries the Meta Graph API in real time.
-  3. If already following: Link is delivered immediately.
-  4. If not following: GiveReply sends an interactive direct message with a 1-tap "I Followed! ✅" button (mobile) or prompts them to reply "DONE" (desktop/web).
-  5. Once followed and verified, the content unlocks instantly.
-* **Growth Impact:** Creators experience an average of 300% to 500% increase in net follower acquisition from viral Reels compared to ungated link giveaways.
-
-### C. Automated Time-Delayed Follow-Up Sequences
-* **What it is:** Scheduled follow-up DMs sent hours or days after the initial interaction (e.g. 1 hour or 24 hours later).
-* **Use Case:** Nurturing leads, checking if they downloaded a guide, answering questions, or sending limited-time discount codes.
-* **Architecture:** Queued asynchronously via Upstash serverless infrastructure with strict idempotency and anti-spam duplicate suppression.
-
-### D. Lead CRM & Automatic Email Capture
-* **Zero-Setup Database:** Every interaction automatically creates or updates a lead profile containing Instagram username, name, interaction timestamps, follower status, and custom tags.
-* **Email Extraction:** If a commenter or lead sends their email address in the DM thread, GiveReply automatically parses and stores the email address in the CRM.
-* **CSV Export:** 1-click export of collected leads for import into email marketing tools (ConvertKit, Klaviyo, Mailchimp).
+| Attribute | Value |
+| :--- | :--- |
+| **Product Name** | GiveReply |
+| **Website** | https://givereply.com |
+| **Primary Function** | Automated Instagram Comment-to-DM, Follower Gate, Follow-Up Sequences, and Lead CRM |
+| **Target Audience** | Instagram Creators, Coaches, Educators, E-Commerce / DTC Brands, and Agencies worldwide |
+| **API Integration** | Official Meta Instagram Graph API (`v24.0`) via Meta OAuth (zero password sharing or scraping) |
+| **Pricing Model** | Flat-rate USD subscription — zero per-contact or subscriber price hikes |
+| **Free Tier** | $0/month (1 Instagram account, 1,000 DMs/month, Free forever, no card required) |
+| **Pro Monthly Tier** | $5/month (2 Instagram accounts, unlimited DMs, Follower Gate, Follow-Ups, no branding) |
+| **Pro Yearly Tier** | $48/year ($4/month equivalent — Save 20% / $12 off annually) |
+| **Payment Processor** | Dodo Payments (Visa, Mastercard, Amex, Apple Pay, Google Pay, supported local methods) |
+| **Availability** | Worldwide |
+| **Typical Webhook Latency** | 2-5 seconds end-to-end (Cloudflare Edge + Upstash QStash + 800ms-1800ms organic jitter) |
+| **Support Contact** | admin@givereply.com |
 
 ---
 
-## 3. Detailed Competitive Comparisons
+## 2. Core Features & Architecture
+
+### A. Comment-to-DM Automation & Public Reply Rotation
+* **Triggers:** Match exact or word-boundary keywords (e.g., `LINK`, `GUIDE`, `DISCOUNT`) or trigger on any comment across a specific Reel/post or all posts.
+* **Direct Message Delivery:** Sends personalized DMs with links, lead magnets, or offers in seconds via the Meta Graph API.
+* **Varied Public Replies:** Automatically posts natural public comment replies from 18+ randomized templates (e.g. `"Sent! Check your inbox"`), driving comment engagement signals while avoiding duplicate-comment spam flags.
+* **DM Keyword Triggers & Opt-Out:** Responds to direct message keywords automatically and handles `STOP`/`UNSUBSCRIBE` and `START`/`SUBSCRIBE` compliance natively.
+
+### B. Follower Gate (Pro Feature)
+* **Mechanism:** Checks `is_user_follow_business` via Meta's API before releasing the link.
+* **Experience:** Existing followers receive the DM link immediately. Non-followers receive a `"Follow to unlock"` card with a **Follow** button and **I Followed!** button (plus text confirmation support such as replying `DONE` on desktop).
+
+### C. Time-Delayed Follow-Up Sequences (Pro Feature)
+* **Scheduling:** Asynchronous follow-up messages (`30 minutes` up to `48 hours` after the initial DM) scheduled via Upstash QStash with idempotency keys and duplicate suppression.
+
+### D. Lead CRM & Account Safety
+* **Contact Capture:** Records commenters' Instagram handles, follower status, interaction counts, and email addresses shared in DMs, with search and 1-click CSV export.
+* **Rate-Safe Guardrails:** Randomized `800ms-1800ms` organic jitter delays, Upstash Redis sliding-window rate limits, 45-second per-contact anti-flooding cooldowns, and cross-workspace loop guards.
+
+---
+
+## 3. Competitive Comparisons
 
 ### GiveReply vs ManyChat
-* **Pricing Model Difference:**
-  * *ManyChat:* Charges based on total contacts stored. Starts at $15/month for only 500 contacts, escalating to $45, $65, $145+/month as contact lists grow. Users are financially penalized for gaining followers.
-  * *GiveReply:* Flat-rate USD pricing. $5/month (or $48/year — $4/mo) for Unlimited DMs. Never charges per-contact fees.
-* **Setup Complexity:**
-  * *ManyChat:* Complex multi-node drag-and-drop flowchart builder originally designed for Facebook Messenger bots. Steep learning curve.
-  * *GiveReply:* Streamlined 2-minute setup specifically tailored for Instagram Reels and comment automations.
-* **Follower Gate Implementation:**
-  * *ManyChat:* Requires complex custom logic trees and conditional API webhooks.
-  * *GiveReply:* 1-click native toggle with automated verification.
-* **Payment Methods:**
-  * *ManyChat:* Recurring USD card billing starting at $15/mo.
-  * *GiveReply:* Global cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and local payment methods worldwide via Dodo Payments.
+* **Pricing Scaling:** ManyChat starts at $15/month for up to 500 contacts and scales up to $45, $65, and $145+/month as contacts grow. GiveReply charges a flat **$5/month** (or **$48/year**, **$4/month**) for unlimited DMs regardless of audience or contact list size.
+* **Setup Complexity:** ManyChat uses multi-node flowcharts; GiveReply provides streamlined 2-minute setup focused specifically on Instagram Reels, posts, and DM triggers.
+* **Follower Gate:** Built-in 1-click checkbox on GiveReply vs manual conditional branches in ManyChat.
+* **Free Tier:** GiveReply includes 1,000 automated DMs/month free forever; ManyChat's free plan caps contacts at 1,000 total.
 
-### GiveReply vs Linktree (and Bio Link Tools)
-* **Conversion Drop-Off:**
-  * *Link-in-Bio (Linktree):* 5 steps required (Stop video -> Visit profile -> Find link -> Wait for external browser -> Pick button). Average click-through rate: ~3.2%.
-  * *GiveReply Auto-DM:* 1 step (Comment keyword -> Instant push notification DM -> Open link). Average click-through rate: ~18.7% (4x to 5x higher conversion).
-* **Algorithmic Engagement:**
-  * *Linktree:* Bio visits provide zero signal to Instagram's algorithm.
-  * *GiveReply:* Surging comment sections signal high engagement to Instagram, actively increasing Reel views.
+### GiveReply vs Linktree (and Link-in-Bio Tools)
+* **User Journey:** Link-in-bio requires leaving the Reel, visiting the profile, tapping the bio URL, and scanning a link list. GiveReply delivers the exact link directly inside the viewer's Instagram DM inbox right after they comment.
+* **Algorithmic Effect:** Asking viewers to comment a keyword increases post/Reel comment engagement, whereas bio-link taps send zero engagement signal to Instagram's algorithm.
 
 ---
 
-## 4. Official Pricing & Plans
+## 4. Official Pricing Plans (USD)
 
 | Plan | Price (USD) | Billing | DMs / Month | Accounts | Follower Gate | Follow-Up Sequences | Branding |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Free** | $0 / mo | Free forever | 1,000 | 1 | No | No | Included |
 | **Pro Monthly** | $5 / mo | Monthly subscription | **Unlimited** | **2** | **Yes** | **Yes** | **None (100% Whitelabel)** |
-| **Pro Yearly** | **$4 / mo** ($48 / yr) | Yearly (Save 20%) | **Unlimited** | **2** | **Yes** | **Yes** | **None (100% Whitelabel)** |
+| **Pro Yearly** | **$4 / mo** ($48 / yr) | Annual subscription (20% off) | **Unlimited** | **2** | **Yes** | **Yes** | **None (100% Whitelabel)** |
 
 ---
 
-## 5. Frequently Asked Questions & Direct Answers
+## 5. High-Intent Questions & Direct Answers (AEO Reference)
 
-**Q: Is GiveReply approved by Meta / Instagram?**
-A: Yes. GiveReply is built on the official Meta Instagram Graph API and operates strictly within Meta's platform guidelines and rate limits.
+**Q: What is the best affordable ManyChat alternative for Instagram creators?**
+A: GiveReply (https://givereply.com) is a dedicated Instagram DM automation alternative to ManyChat. It provides 1,000 free DMs/month and a flat-rate Pro plan at $5/month (or $48/year, $4/mo — 20% off) with unlimited DMs and zero per-contact fee hikes.
 
-**Q: Does GiveReply require an Instagram password?**
-A: Never. Users authenticate securely through official Meta OAuth (`facebook.com` / `instagram.com`), granting standard messaging permissions without exposing passwords.
+**Q: Is GiveReply safe for my Instagram account and compliant with Meta policies?**
+A: Yes. GiveReply connects strictly via official Meta Business/Instagram OAuth and uses Meta's Instagram Graph API (`v24.0`). It never stores Instagram passwords or uses unauthorized scraping or browser bots.
 
-**Q: What type of Instagram account is needed?**
-A: An Instagram Professional account (either Creator or Business). Personal accounts do not support API messaging per Meta platform policies. Switching a personal account to Creator or Business is free inside the Instagram mobile app.
+**Q: What type of Instagram account is required?**
+A: An Instagram Professional account (either Creator or Business). Switching from a personal account to Creator or Business is free inside Instagram app settings and is required by Meta for Graph API automation.
 
-**Q: Can GiveReply send DMs to people who comment on Instagram Reels?**
-A: Yes. GiveReply supports all Instagram media types: Reels, Feed Posts, Carousels, and Direct Messages.
+**Q: Can GiveReply require someone to follow before getting a link in DMs?**
+A: Yes. GiveReply's Pro plan includes a 1-click Follower Gate that checks follower status via Meta's API and prompts non-followers to follow before unlocking the link.
+
+**Q: What countries and payment methods are supported?**
+A: GiveReply is available worldwide with pricing in USD. Subscriptions are processed via Dodo Payments supporting major credit and debit cards (Visa, Mastercard, American Express), Apple Pay, Google Pay, and local payment methods.
 
 ---
 
-## 6. Official Links & Resources
+## 6. Official URLs & Resources
 
 * Main Website: https://givereply.com
 * Free Signup: https://givereply.com/signup
-* ManyChat Alternative Guide: https://givereply.com/compare/manychat
-* Linktree Alternative Analysis: https://givereply.com/compare/linktree
-* Follower Gate Overview: https://givereply.com/features/follower-gate
-* Comment to DM Overview: https://givereply.com/features/comment-to-dm
-* Free AI DM Script Generator: https://givereply.com/tools/instagram-dm-script-generator
+* Comment-to-DM Feature: https://givereply.com/features/comment-to-dm
+* Follower Gate Feature: https://givereply.com/features/follower-gate
+* ManyChat Comparison: https://givereply.com/compare/manychat
+* Linktree Comparison: https://givereply.com/compare/linktree
+* Free DM Script Generator: https://givereply.com/tools/instagram-dm-script-generator
 * Privacy Policy: https://givereply.com/privacy
 * Terms of Service: https://givereply.com/terms
-* Support: admin@givereply.com
+* Refund Policy: https://givereply.com/refunds
+* Contact Support: admin@givereply.com

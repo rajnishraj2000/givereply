@@ -1,63 +1,58 @@
 import type { MetadataRoute } from "next"
 
 export default function robots(): MetadataRoute.Robots {
+  const disallowedPaths = ["/dashboard/", "/api/"]
+
   return {
     rules: [
       {
         // General rule: Catch-all for any remaining bots not explicitly listed
         userAgent: "*",
         allow: "/",
-        disallow: ["/dashboard/", "/api/"],
+        disallow: disallowedPaths,
       },
       // --------------------------------------------------
       // Traditional Search Engines & Social Media Crawlers
       // --------------------------------------------------
       {
         userAgent: [
-          "Googlebot",          // Google Search
-          "Slurp",              // Yahoo Search
-          "DuckDuckBot",        // DuckDuckGo
-          "Baiduspider",        // Baidu (China)
-          "YandexBot",          // Yandex (Russia)
-          "Applebot",           // Apple Search/Siri
-          "facebookexternalhit",// Facebook & Instagram link previews
-          "Twitterbot",         // Twitter (X) link previews
-          "LinkedInBot",        // LinkedIn link previews
+          "Googlebot",
+          "Slurp",
+          "DuckDuckBot",
+          "Baiduspider",
+          "YandexBot",
+          "Applebot",
+          "facebookexternalhit",
+          "Twitterbot",
+          "LinkedInBot",
         ],
         allow: "/",
+        disallow: disallowedPaths,
       },
       // --------------------------------------------------
-      // AI Search & Assistant Bots (High Priority for AEO)
-      // These bots provide real-time answers with citations.
+      // AI Search & Answer Engine Crawlers (AEO / GEO)
+      // Explicitly allowed across public pages & llms.txt
       // --------------------------------------------------
       {
-        // OpenAI Search (SearchGPT) and ChatGPT User requests
-        userAgent: ["OAI-SearchBot", "ChatGPT-User"],
+        userAgent: [
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "Claude-SearchBot",
+          "Claude-User",
+          "Google-Extended",
+          "PerplexityBot",
+          "Perplexity-User",
+          "Bingbot",
+          "Applebot-Extended",
+          "DuckAssistBot",
+          "MistralAI-User",
+          "YouBot",
+        ],
         allow: "/",
-      },
-      {
-        // Anthropic Claude Search and User requests
-        userAgent: ["Claude-SearchBot", "Claude-User"],
-        allow: "/",
-      },
-      {
-        // Google AI Overviews and Gemini
-        userAgent: "Google-Extended",
-        allow: "/",
-      },
-      {
-        // Perplexity AI
-        userAgent: "PerplexityBot",
-        allow: "/",
-      },
-      {
-        // Microsoft Copilot / Bing AI
-        userAgent: "Bingbot",
-        allow: "/",
+        disallow: disallowedPaths,
       },
       // --------------------------------------------------
-      // AI Model Training & Search Crawlers
-      // Allowed to ensure GiveReply is cited in LLM answers.
+      // AI Model Crawlers
       // --------------------------------------------------
       {
         userAgent: [
@@ -71,8 +66,10 @@ export default function robots(): MetadataRoute.Robots {
           "Bytespider",
         ],
         allow: "/",
+        disallow: disallowedPaths,
       },
     ],
     sitemap: "https://givereply.com/sitemap.xml",
+    host: "https://givereply.com",
   }
 }

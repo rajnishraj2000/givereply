@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Check, X, ArrowRight, Shield, Zap, Sparkles, Crown, HelpCircle } from "lucide-react"
-import { Logo } from "@/components/logo"
+import { MarketingNav, MarketingFooter } from "@/components/marketing-shell"
+import { BreadcrumbSchema, FaqJsonLd } from "@/components/structured-data"
 
 export const metadata: Metadata = {
   title: "GiveReply vs ManyChat: The Best ManyChat Alternative for Instagram (2026)",
@@ -108,43 +109,19 @@ export default function ManyChatComparisonPage() {
     },
   ]
 
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map(f => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: f.a,
-      },
-    })),
-  }
-
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <BreadcrumbSchema
+        items={[
+          { name: "Home", url: "https://givereply.com" },
+          { name: "Compare", url: "https://givereply.com/compare/manychat" },
+          { name: "GiveReply vs ManyChat", url: "https://givereply.com/compare/manychat" },
+        ]}
       />
+      <FaqJsonLd faqs={faqs} />
+      <MarketingNav />
 
-      {/* Navigation */}
-      <nav className="border-b border-border/60 bg-background/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="mx-auto max-w-7xl px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Logo className="size-8" />
-            <span className="font-bold text-lg tracking-tight">GiveReply</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Log In
-            </Link>
-            <Link href="/signup" className="text-sm font-semibold px-4 py-2 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors">
-              Get Started Free
-            </Link>
-          </div>
-        </div>
-      </nav>
+      <main className="flex-1">
 
       {/* Hero Section */}
       <section className="pt-16 pb-12 px-6 text-center max-w-4xl mx-auto">
@@ -311,13 +288,9 @@ export default function ManyChatComparisonPage() {
         </div>
       </section>
 
-      {/* Minimal Footer */}
-      <footer className="py-8 px-6 border-t border-border text-center text-xs text-muted-foreground max-w-4xl mx-auto leading-relaxed">
-        <p className="mb-2">© {new Date().getFullYear()} GiveReply. All rights reserved.</p>
-        <p className="text-[11px] text-muted-foreground/80">
-          <strong>Disclaimer:</strong> ManyChat is a registered trademark of ManyChat, Inc. GiveReply is an independent product and has no affiliation, endorsement, or sponsorship with ManyChat, Inc. All comparison data, prices, and features are gathered from publicly available sources as of October 2026 and are provided strictly for truthful, factual informational and comparative purposes.
-        </p>
-      </footer>
+      </main>
+
+      <MarketingFooter disclaimer="Disclaimer: ManyChat is a registered trademark of ManyChat, Inc. GiveReply is an independent product and has no affiliation, endorsement, or sponsorship with ManyChat, Inc. All comparison data, prices, and features are gathered from publicly available sources as of December 2026 and are provided strictly for truthful informational and comparative purposes." />
     </div>
   )
 }

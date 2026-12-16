@@ -85,6 +85,9 @@ export async function POST(req: Request) {
           email: user.email || "",
           name: user.user_metadata?.name || user.email || "",
         },
+        // Override Dodo's default ₹15,000 INR e-mandate floor (in paise) with FX-safe ceilings:
+        // ₹600 for $5/mo monthly, ₹5,500 for $48/yr yearly
+        mandate_min_amount_inr_paise: interval === "yearly" ? 550000 : 60000,
         return_url: returnUrl,
         metadata: {
           user_id: user.id,

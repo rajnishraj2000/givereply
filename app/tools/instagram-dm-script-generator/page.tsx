@@ -3,7 +3,8 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Sparkles, Copy, Check, ArrowRight, Wand2, MessageSquare, Shield, HelpCircle } from "lucide-react"
-import { Logo } from "@/components/logo"
+import { MarketingNav, MarketingFooter } from "@/components/marketing-shell"
+import { FaqJsonLd } from "@/components/structured-data"
 
 export default function DmScriptGeneratorPage() {
   const [goal, setGoal] = useState("lead_magnet")
@@ -90,33 +91,34 @@ export default function DmScriptGeneratorPage() {
     setTimeout(() => setCopiedIdx(null), 2000)
   }
 
-  return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary/20">
-      {/* Navigation */}
-      <nav className="border-b border-border/60 bg-background/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="mx-auto max-w-7xl px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Logo className="size-8" />
-            <span className="font-bold text-lg tracking-tight">GiveReply</span>
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Log In
-            </Link>
-            <Link href="/signup" className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all glow-primary">
-              Automate This Script Free
-            </Link>
-          </div>
-        </div>
-      </nav>
+  const faqs = [
+    {
+      q: "What makes a high-converting Instagram comment-to-DM script?",
+      a: "Deliver the promised link in the very first message, match the casual tone of your Reel, and keep your CTA clear without multi-step qualification questions upfront.",
+    },
+    {
+      q: "What comment trigger keywords work best on Instagram Reels?",
+      a: "Short, punchy 1-word keywords like LINK, GUIDE, FREE, CODE, or ACCESS maximize comment velocity and avoid typos.",
+    },
+    {
+      q: "Can I automate these DM scripts automatically when people comment?",
+      a: "Yes. Paste any generated script into GiveReply, set your trigger keyword, and GiveReply replies publicly and DMs commenters automatically within seconds via the official Meta Graph API.",
+    },
+  ]
 
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <FaqJsonLd faqs={faqs} />
+      <MarketingNav ctaLabel="Automate Free" />
+
+      <main className="flex-1">
       {/* Header */}
       <section className="pt-14 pb-8 px-6 text-center max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-4">
-          <Wand2 className="size-3.5" /> 100% Free Creator Tool
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-border bg-card text-blue-600 dark:text-blue-400 text-xs font-mono font-semibold mb-4">
+          <Wand2 className="size-3.5" /> 100% FREE CREATOR TOOL
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-          AI Instagram DM Script Generator
+          Instagram DM Script Generator
         </h1>
         <p className="mt-4 text-sm sm:text-base text-muted-foreground">
           Generate high-converting direct message templates for your Instagram Reels & post automations. Customize your goal and tone, then copy in 1 click.
@@ -125,7 +127,7 @@ export default function DmScriptGeneratorPage() {
 
       {/* Generator Tool Card */}
       <section className="px-6 pb-16 max-w-4xl mx-auto w-full">
-        <div className="glass-card p-6 sm:p-8 rounded-2xl border border-border shadow-xl space-y-6">
+        <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-6">
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Goal Selector */}
             <div>
@@ -224,7 +226,7 @@ export default function DmScriptGeneratorPage() {
           </div>
 
           {/* In-tool Conversion Banner */}
-          <div className="mt-8 p-5 rounded-xl bg-primary/10 border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="mt-8 p-5 rounded-xl border border-border bg-secondary/40 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <p className="font-bold text-sm text-foreground">Want to automate this script when someone comments &quot;{keyword}&quot;?</p>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -233,7 +235,7 @@ export default function DmScriptGeneratorPage() {
             </div>
             <Link
               href="/signup"
-              className="shrink-0 h-10 px-5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold flex items-center gap-1.5 hover:bg-primary/90 transition-all glow-primary"
+              className="shrink-0 h-10 px-5 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               Automate with GiveReply <ArrowRight className="size-3.5" />
             </Link>
@@ -251,15 +253,28 @@ export default function DmScriptGeneratorPage() {
           <ul className="list-disc pl-5 space-y-2">
             <li><strong className="text-foreground">Deliver the link immediately:</strong> Don&apos;t ask 5 qualification questions before giving them what they asked for. Give the link in the first message.</li>
             <li><strong className="text-foreground">Keep it warm and human:</strong> Avoid robotic &quot;Thank you for contacting customer support&quot; corporate jargon. Talk like a creator chatting with a friend.</li>
-            <li><strong className="text-foreground">Add a simple Follow-Up:</strong> In GiveReply, schedule a follow-up DM 2 hours or 24 hours later (e.g. &quot;Hey! Did you get a chance to check the link?&quot;). Follow-ups increase link clicks by over 40%.</li>
+            <li><strong className="text-foreground">Add a simple Follow-Up:</strong> On Pro, schedule a follow-up DM 2 hours or 24 hours later (e.g. &quot;Hey! Did you get a chance to check the link?&quot;) to recover missed clicks.</li>
           </ul>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-8 px-6 border-t border-border text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} GiveReply. Free Instagram DM Automation Tools.
-      </footer>
+      {/* AEO FAQ Section */}
+      <section className="py-10 px-6 max-w-4xl mx-auto w-full border-t border-border">
+        <h2 className="text-2xl font-bold mb-6">Frequently Asked Questions</h2>
+        <div className="space-y-4">
+          {faqs.map((faq, i) => (
+            <div key={i} className="rounded-xl border border-border bg-card p-5">
+              <h3 className="font-semibold text-sm mb-1.5 flex items-center gap-2">
+                <HelpCircle className="size-4 text-blue-600 dark:text-blue-400 shrink-0" /> {faq.q}
+              </h3>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pl-6">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      </main>
+
+      <MarketingFooter />
     </div>
   )
 }

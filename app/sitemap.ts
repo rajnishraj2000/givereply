@@ -2,77 +2,64 @@ import type { MetadataRoute } from "next"
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = "https://givereply.com"
-  const now = new Date()
+  const lastModified = new Date("2026-12-16T00:00:00.000Z")
 
   return [
     {
       url: baseUrl,
-      lastModified: now,
-      changeFrequency: "daily",
+      lastModified,
+      changeFrequency: "weekly",
       priority: 1.0,
     },
     // High-Intent Comparison Pages
     {
       url: `${baseUrl}/compare/manychat`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/compare/linktree`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     // Core Feature Pages
     {
       url: `${baseUrl}/features/comment-to-dm`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/features/follower-gate`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.9,
     },
-    // Free Tools
+    // Free Creator Tools
     {
       url: `${baseUrl}/tools/instagram-dm-script-generator`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "weekly",
-      priority: 0.8,
+      priority: 0.9,
     },
-    // Auth & App
-    {
-      url: `${baseUrl}/login`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/signup`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    // Legal & Company
+    // Legal & Trust Pages
     {
       url: `${baseUrl}/privacy`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "monthly",
       priority: 0.5,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "monthly",
       priority: 0.5,
     },
     {
       url: `${baseUrl}/refunds`,
-      lastModified: now,
+      lastModified,
       changeFrequency: "monthly",
       priority: 0.4,
     },
