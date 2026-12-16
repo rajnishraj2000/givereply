@@ -3,213 +3,797 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Logo } from "@/components/logo"
+import { useTheme } from "@/components/theme-provider"
 import {
-  MessageSquare, Zap, Shield, Users, BarChart3, Crown, Check, ChevronDown,
-  ChevronRight, ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star,
-  ShieldCheck, Lock, GraduationCap, ShoppingBag, Briefcase
+  MessageSquare, Zap, Shield, Users, Crown, Check, ChevronDown,
+  ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star,
+  ShieldCheck, Lock, GraduationCap, ShoppingBag, Briefcase,
+  Sun, Moon, Menu, X, Heart, CheckCircle2, XCircle, Wand2, Download
 } from "lucide-react"
 import { FAQPageSchema, SoftwareApplicationSchema, HowToAutomateInstagramDmSchema } from "@/components/structured-data"
 
-
-
-/* ─────────────── FAQ Item ─────────────── */
-function FaqItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="border border-border rounded-xl overflow-hidden transition-all">
-      <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-secondary/50 transition-colors">
-        <span className="text-sm font-medium pr-4">{q}</span>
-        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && <div className="px-6 pb-5 text-sm text-muted-foreground leading-relaxed">{a}</div>}
-    </div>
-  )
+/* ─────────────── Interactive Hero Demo ─────────────── */
+const DEMO_SCENARIOS: Record<string, {
+  keyword: string
+  comment: string
+  publicReply: string
+  dmTitle: string
+  dmBody: string
+  dmLink: string
+}> = {
+  LINK: {
+    keyword: "LINK",
+    comment: "LINK please! 🙌",
+    publicReply: "Sent! Check your inbox ✨",
+    dmTitle: "Creator Toolkit Link",
+    dmBody: "Hey! Thanks for commenting on the Reel — here is the exact resource link you asked for:",
+    dmLink: "givereply.com/creator-kit",
+  },
+  GUIDE: {
+    keyword: "GUIDE",
+    comment: "GUIDE 🔥",
+    publicReply: "Check your DMs! 📥",
+    dmTitle: "2026 Reel Growth Playbook",
+    dmBody: "Awesome! Here is your free PDF playbook with all 15 viral hook templates inside:",
+    dmLink: "givereply.com/reel-playbook.pdf",
+  },
+  DISCOUNT: {
+    keyword: "DISCOUNT",
+    comment: "DISCOUNT",
+    publicReply: "Just dropped the code in your DMs! 🚀",
+    dmTitle: "Exclusive 25% Off Code",
+    dmBody: "You unlocked VIP pricing! Use code SAVE25 at checkout within the next 24 hours:",
+    dmLink: "store.yourbrand.com/vip-offer",
+  },
 }
 
-/* ─────────────── Phone Mockup ─────────────── */
-function PhoneMockup() {
-  const [step, setStep] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => setStep(s => (s + 1) % 3), 3000)
-    return () => clearInterval(timer)
-  }, [])
+function InteractiveHeroDemo() {
+  const [selectedKey, setSelectedKey] = useState<string>("LINK")
+  const [customInput, setCustomInput] = useState("")
+  const [activeComment, setActiveComment] = useState(DEMO_SCENARIOS.LINK.comment)
+  const [stage, setStage] = useState<1 | 2 | 3>(3)
+  const [followGateEnabled, setFollowGateEnabled] = useState(false)
+  const [gateUnlocked, setGateUnlocked] = useState(false)
+  const [userInteracted, setUserInteracted] = useState(false)
 
-  const messages = [
-    { from: "user", text: '💬 "LINK" on your Reel' },
-    { from: "bot", text: "Hey! 🎉 Thanks for your interest!" },
-    { from: "bot", text: "Here's your free guide → bit.ly/guide" },
-  ]
+  const scenario = DEMO_SCENARIOS[selectedKey] || DEMO_SCENARIOS.LINK
+
+  // Auto-cycle demo scenarios subtly until the visitor interacts
+  useEffect(() => {
+    if (userInteracted) return
+    const keys = Object.keys(DEMO_SCENARIOS)
+    let idx = 0
+    const timer = setInterval(() => {
+      idx = (idx + 1) % keys.length
+      const nextKey = keys[idx]
+      setSelectedKey(nextKey)
+      setActiveComment(DEMO_SCENARIOS[nextKey].comment)
+      setGateUnlocked(false)
+      setStage(1)
+      setTimeout(() => setStage(2), 450)
+      setTimeout(() => setStage(3), 950)
+    }, 5200)
+    return () => clearInterval(timer)
+  }, [userInteracted])
+
+  function triggerKeyword(key: string, customText?: string) {
+    setUserInteracted(true)
+    const matchedKey = DEMO_SCENARIOS[key] ? key : "LINK"
+    setSelectedKey(matchedKey)
+    setActiveComment(customText || DEMO_SCENARIOS[matchedKey].comment)
+    setGateUnlocked(false)
+    setStage(1)
+    setTimeout(() => setStage(2), 380)
+    setTimeout(() => setStage(3), 820)
+  }
+
+  function handleCustomSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    const trimmed = customInput.trim()
+    if (!trimmed) return
+    const upper = trimmed.toUpperCase()
+    const matched = Object.keys(DEMO_SCENARIOS).find(k => upper.includes(k)) || "LINK"
+    triggerKeyword(matched, trimmed)
+    setCustomInput("")
+  }
 
   return (
-    <div className="phone-mockup animate-float">
-      <div className="phone-notch" />
-      <div className="p-4">
-        {/* Header */}
-        <div className="flex items-center gap-3 pb-3 border-b border-border">
-          <div className="size-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500" />
-          <div>
-            <p className="text-xs font-semibold">your_brand</p>
-            <p className="text-[10px] text-muted-foreground">Active now</p>
+    <div className="relative w-full max-w-[540px] mx-auto lg:mx-0">
+      {/* Ambient glow */}
+      <div className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-primary/20 via-purple-500/15 to-pink-500/20 blur-2xl opacity-70 pointer-events-none" />
+
+      <div className="relative rounded-2xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+        {/* Simulator Top Bar */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/40">
+          <div className="flex items-center gap-2">
+            <span className="size-2.5 rounded-full bg-red-400/80" />
+            <span className="size-2.5 rounded-full bg-amber-400/80" />
+            <span className="size-2.5 rounded-full bg-emerald-400/80" />
+            <span className="ml-2 text-[11px] font-medium text-muted-foreground">Live Automation Simulator</span>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setUserInteracted(true)
+              setFollowGateEnabled(v => !v)
+              setGateUnlocked(false)
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold border transition-all cursor-pointer ${
+              followGateEnabled
+                ? "bg-primary/15 text-primary border-primary/30"
+                : "bg-background text-muted-foreground border-border hover:text-foreground"
+            }`}
+          >
+            <Shield className="size-3" />
+            Follower Gate: {followGateEnabled ? "ON" : "OFF"}
+          </button>
         </div>
-        {/* Messages */}
-        <div className="mt-4 space-y-3">
-          {messages.map((msg, i) => (
-            <div
-              key={i}
-              className={`flex ${msg.from === "user" ? "justify-end" : "justify-start"} transition-all duration-500 ${i <= step ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
-            >
-              <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[11px] leading-relaxed ${msg.from === "user"
-                  ? "bg-primary text-primary-foreground rounded-br-md"
-                  : "bg-secondary text-secondary-foreground rounded-bl-md"
-                }`}>
-                {msg.text}
+
+        {/* Two-panel product view: Left Reel Comments -> Right Instant DM */}
+        <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
+          {/* Left: Instagram Reel Comment Feed */}
+          <div className="p-4 flex flex-col justify-between bg-background/40">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="size-7 rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[1.5px]">
+                    <div className="size-full rounded-full bg-card flex items-center justify-center text-[10px] font-bold">Y</div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold leading-none">@your_brand</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Reel • &ldquo;Comment {scenario.keyword}&rdquo;</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Reel</span>
+              </div>
+
+              {/* Mini Reel Preview Card */}
+              <div className="rounded-xl bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white p-3.5 mb-3 relative overflow-hidden">
+                <div className="absolute top-2 right-2 flex items-center gap-1 text-[10px] bg-white/10 backdrop-blur-sm px-2 py-0.5 rounded-full">
+                  <Heart className="size-2.5 text-pink-400 fill-pink-400" /> 4.8K
+                </div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Auto-Trigger Active</p>
+                <p className="text-xs font-semibold mt-1 leading-snug">
+                  Comment <span className="text-amber-300 font-bold">&ldquo;{scenario.keyword}&rdquo;</span> below &amp; I&apos;ll DM it instantly 👇
+                </p>
+              </div>
+
+              {/* Live Comment & Public Reply */}
+              <div className="space-y-2.5 min-h-[108px]">
+                <div className="flex items-start gap-2 animate-fade-in">
+                  <div className="size-6 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                    A
+                  </div>
+                  <div className="text-xs leading-snug">
+                    <span className="font-semibold">@alex_creator</span>{" "}
+                    <span className="text-foreground">{activeComment}</span>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">Just now</p>
+                  </div>
+                </div>
+
+                {stage >= 2 && (
+                  <div className="flex items-start gap-2 pl-6 animate-fade-in">
+                    <div className="size-5 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center text-[9px] font-bold shrink-0 mt-0.5">
+                      Y
+                    </div>
+                    <div className="text-[11px] leading-snug rounded-xl bg-secondary/80 px-2.5 py-1.5 border border-border">
+                      <span className="font-semibold">@your_brand</span>{" "}
+                      <span className="text-muted-foreground">{scenario.publicReply}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          ))}
-          {step >= 2 && (
-            <div className="flex justify-start animate-fade-in">
-              <div className="bg-secondary rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[11px]">
-                <span className="text-muted-foreground">Follow @your_brand to unlock ✅</span>
+
+            {/* Interactive Keyword Try-it Controls */}
+            <div className="pt-3 border-t border-border mt-3 space-y-2">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] text-muted-foreground font-medium mr-0.5">Try:</span>
+                {Object.keys(DEMO_SCENARIOS).map(k => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => triggerKeyword(k)}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all cursor-pointer ${
+                      selectedKey === k
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-secondary/60 text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              <form onSubmit={handleCustomSubmit} className="flex gap-1.5">
+                <input
+                  value={customInput}
+                  onChange={e => setCustomInput(e.target.value)}
+                  placeholder="Type LINK, GUIDE, or DISCOUNT..."
+                  className="flex-1 h-8 rounded-lg border border-input bg-background px-2.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring"
+                />
+                <button
+                  type="submit"
+                  className="h-8 px-2.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-primary/90 transition-colors cursor-pointer shrink-0"
+                  aria-label="Send demo comment"
+                >
+                  <Send className="size-3.5" />
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Right: Instagram DM Inbox Preview */}
+          <div className="p-4 flex flex-col justify-between bg-card">
+            <div>
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <div className="flex items-center gap-2">
+                  <div className="size-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-[10px] font-bold">
+                    Y
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold leading-none">Instagram DM</p>
+                    <p className="text-[10px] text-emerald-500 font-medium mt-0.5 flex items-center gap-1">
+                      <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Active • Auto-DM
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] text-muted-foreground font-mono">1.4s</span>
+              </div>
+
+              <div className="mt-3.5 space-y-2.5 min-h-[215px]">
+                <div className="flex justify-end">
+                  <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-secondary px-3 py-2 text-[11px] text-muted-foreground">
+                    💬 Commented &ldquo;{activeComment}&rdquo;
+                  </div>
+                </div>
+
+                {stage >= 3 ? (
+                  followGateEnabled && !gateUnlocked ? (
+                    <div className="flex justify-start animate-fade-in">
+                      <div className="w-full rounded-2xl rounded-bl-sm border border-primary/30 bg-primary/5 p-3 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <Lock className="size-3.5 text-primary" />
+                          One quick step 🔒
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-snug">
+                          Follow @your_brand, then tap below to unlock your link:
+                        </p>
+                        <div className="grid grid-cols-2 gap-1.5 pt-1">
+                          <span className="h-7 rounded-lg border border-border bg-background flex items-center justify-center text-[10px] font-medium">
+                            Follow
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUserInteracted(true)
+                              setGateUnlocked(true)
+                            }}
+                            className="h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
+                          >
+                            I Followed! ✅
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex justify-start animate-fade-in">
+                      <div className="w-full rounded-2xl rounded-bl-sm bg-primary text-primary-foreground p-3 space-y-2 shadow-sm">
+                        {followGateEnabled && gateUnlocked && (
+                          <p className="text-[10px] font-semibold bg-white/15 rounded-md px-2 py-0.5 w-fit">
+                            🎉 Thanks for following!
+                          </p>
+                        )}
+                        <p className="text-xs font-semibold">{scenario.dmTitle}</p>
+                        <p className="text-[11px] text-primary-foreground/90 leading-relaxed">
+                          {scenario.dmBody}
+                        </p>
+                        <div className="rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] font-medium flex items-center justify-between">
+                          <span className="truncate">🔗 {scenario.dmLink}</span>
+                          <ArrowRight className="size-3 shrink-0 ml-1" />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  <div className="flex justify-start">
+                    <div className="rounded-2xl rounded-bl-sm bg-secondary px-3 py-2 text-[11px] text-muted-foreground flex items-center gap-1.5">
+                      <span className="size-1.5 rounded-full bg-primary animate-bounce" />
+                      <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.15s]" />
+                      <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.3s]" />
+                      <span className="ml-1">Sending DM...</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          )}
+
+            <div className="pt-2.5 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground">
+              <span className="flex items-center gap-1 text-emerald-500 font-medium">
+                <ShieldCheck className="size-3" /> Official Meta Graph API
+              </span>
+              <span>Zero ban risk</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   )
 }
 
+/* ─────────────── FAQ Item ─────────────── */
+function FaqItem({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden transition-all hover:border-primary/30">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-secondary/40 transition-colors cursor-pointer"
+      >
+        <span className="text-sm font-semibold pr-4">{q}</span>
+        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180 text-primary" : ""}`} />
+      </button>
+      {open && <div className="px-6 pb-5 text-sm text-muted-foreground leading-relaxed border-t border-border/50 pt-3">{a}</div>}
+    </div>
+  )
+}
+
 /* ─────────────── MAIN PAGE ─────────────── */
 export default function LandingPage() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const toggleTheme = () => {
+    setTheme(resolvedTheme === "dark" ? "light" : "dark")
+  }
+
   return (
-    <div className="min-h-screen bg-background overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <FAQPageSchema />
       <SoftwareApplicationSchema />
       <HowToAutomateInstagramDmSchema />
+
       {/* ━━━━━ Navbar ━━━━━ */}
-      <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-white/5">
-        <div className="mx-auto max-w-7xl flex items-center justify-between px-6 h-16">
-          <Link href="/" className="flex items-center gap-2">
+      <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-border/60">
+        <div className="mx-auto max-w-7xl flex items-center justify-between px-5 sm:px-6 h-16">
+          <Link href="/" className="flex items-center gap-2.5">
             <Logo className="size-8" />
             <span className="text-lg font-bold tracking-tight">GiveReply</span>
           </Link>
-          <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
+
+          <div className="hidden md:flex items-center gap-7 text-sm font-medium text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition-colors">Features</a>
             <a href="#how-it-works" className="hover:text-foreground transition-colors">How It Works</a>
             <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
-            <a href="#faq" className="hover:text-foreground transition-colors">FAQ</a>
+            <Link href="/tools/instagram-dm-script-generator" className="hover:text-foreground transition-colors">Free Script Tool</Link>
+            <Link href="/compare/manychat" className="hover:text-foreground transition-colors">ManyChat vs Us</Link>
           </div>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden sm:inline">Log in</Link>
-            <Link href="/signup" className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all glow-primary-hover">
-              Get Started Free <ArrowRight className="size-3.5" />
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="size-9 rounded-lg border border-border bg-background/70 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </button>
+            <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden sm:inline px-2.5">
+              Log in
             </Link>
+            <Link href="/signup" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all glow-primary-hover">
+              Start Free <ArrowRight className="size-3.5" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(v => !v)}
+              className="md:hidden size-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Nav Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-border bg-background/95 backdrop-blur-xl px-5 py-4 space-y-3 text-sm font-medium">
+            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Features</a>
+            <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">How It Works</a>
+            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Pricing</a>
+            <Link href="/tools/instagram-dm-script-generator" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Free Script Tool</Link>
+            <Link href="/compare/manychat" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Compare ManyChat</Link>
+            <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-primary font-semibold">Log in →</Link>
+          </div>
+        )}
       </nav>
 
       {/* ━━━━━ Hero ━━━━━ */}
-      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-32 overflow-hidden">
-        {/* Background effects */}
-        <div className="absolute inset-0 bg-grid opacity-50" />
-        <div className="absolute top-20 left-1/4 w-[500px] h-[500px] bg-purple-600/15 rounded-full blur-[120px]" />
-        <div className="absolute bottom-10 right-1/4 w-[400px] h-[400px] bg-pink-600/10 rounded-full blur-[100px]" />
+      <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28 overflow-hidden">
+        <div className="absolute inset-0 bg-grid" />
+        <div className="absolute -top-24 left-1/4 w-[520px] h-[520px] bg-primary/15 rounded-full blur-[130px] pointer-events-none" />
+        <div className="absolute bottom-0 right-1/5 w-[440px] h-[440px] bg-purple-500/10 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="relative mx-auto max-w-7xl px-6">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Left: Copy */}
-            <div className="stagger-children">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-xs font-medium text-primary mb-6">
-                <Sparkles className="size-3.5" /> #1 Instagram DM Automation Platform
+        <div className="relative mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+            {/* Left Copy */}
+            <div className="lg:col-span-6 stagger-children">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary mb-6">
+                <Sparkles className="size-3.5" />
+                <span>Official Meta Graph API • Built for Creators &amp; Brands</span>
               </div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-                Turn every{" "}
+
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight leading-[1.08]">
+                Turn every Reel{" "}
                 <span className="gradient-text">comment</span>{" "}
-                into a{" "}
-                <span className="gradient-text">conversation</span>
+                into an instant{" "}
+                <span className="gradient-text">DM &amp; lead.</span>
               </h1>
-              <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-xl">
-                When someone comments a keyword on your Instagram post, GiveReply instantly sends them a DM with your link, offer, or follow-up — on autopilot. <span className="text-foreground font-medium">Free for 1,000 DMs/month.</span>
+
+              <p className="mt-6 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+                Automatically reply to comments and deliver links, lead magnets, and discount codes inside Instagram DMs in seconds—with built-in Follower Gates and flat-rate pricing.
               </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-4">
-                <Link href="/signup" className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow">
-                  Start Free — No Card Required <ArrowRight className="size-4" />
+
+              <div className="mt-8 flex flex-col sm:flex-row gap-3.5">
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow"
+                >
+                  Start Free — 1,000 DMs/mo <ArrowRight className="size-4" />
                 </Link>
-                <a href="#how-it-works" className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border text-sm font-medium hover:bg-secondary transition-colors">
-                  See How It Works <Eye className="size-4" />
+                <a
+                  href="#how-it-works"
+                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors"
+                >
+                  <Eye className="size-4 text-primary" /> See How It Works
                 </a>
               </div>
 
-              {/* Security & Compliance Badges */}
-              <div className="mt-8 flex flex-wrap items-center gap-y-2.5 gap-x-3 text-xs text-muted-foreground">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/60 border border-border">
-                  <ShieldCheck className="size-3.5 text-emerald-500" />
-                  <span>Official Meta Graph API</span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/60 border border-border">
-                  <Lock className="size-3.5 text-emerald-500" />
-                  <span>100% Ban-Safe & Compliant</span>
-                </div>
+              {/* Trust & Architecture Pills */}
+              <div className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+                {[
+                  { icon: ShieldCheck, text: "Official Meta API" },
+                  { icon: Lock, text: "Ban-Safe Jitter Delays" },
+                  { icon: Zap, text: "No Card Required" },
+                ].map(badge => (
+                  <div
+                    key={badge.text}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border"
+                  >
+                    <badge.icon className="size-3.5 text-emerald-500 shrink-0" />
+                    <span className="font-medium">{badge.text}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Right: Phone Mockup */}
-            <div className="flex justify-center lg:justify-end">
-              <PhoneMockup />
+            {/* Right Interactive Simulator */}
+            <div className="lg:col-span-6">
+              <InteractiveHeroDemo />
             </div>
           </div>
         </div>
       </section>
 
-      {/* ━━━━━ Built For Audience Bar ━━━━━ */}
-      <section className="border-y border-border bg-card/40 backdrop-blur-sm relative">
-        <div className="mx-auto max-w-7xl px-6 py-12">
-          <div className="text-center mb-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Built for high-engagement Instagram accounts
+      {/* ━━━━━ Factual Metrics & Specs Strip ━━━━━ */}
+      <section className="border-y border-border bg-card/60 backdrop-blur-sm">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6 py-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            {[
+              { value: "1,000", label: "Free DMs every month", sub: "No credit card required" },
+              { value: "₹299/mo", label: "Flat-rate Unlimited Pro", sub: "Zero per-contact fee hikes" },
+              { value: "2–5 sec", label: "Real-time webhook delivery", sub: "Edge + QStash queue" },
+              { value: "100%", label: "Official Meta Graph API", sub: "Organic jitter & opt-out safe" },
+            ].map(stat => (
+              <div key={stat.label} className="space-y-1">
+                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight gradient-text">{stat.value}</p>
+                <p className="text-sm font-semibold text-foreground">{stat.label}</p>
+                <p className="text-xs text-muted-foreground">{stat.sub}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ━━━━━ Bento Grid Features ━━━━━ */}
+      <section id="features" className="py-20 lg:py-28">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Built for Growth</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              Everything you need to convert Instagram engagement
+            </h2>
+            <p className="mt-4 text-muted-foreground">
+              Purpose-built for Reels, posts, and DM keywords—without bloated flowcharts or per-contact pricing penalties.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                icon: Sparkles,
-                title: "Content Creators",
-                badge: "Grow & Monetize",
-                desc: "Send freebies, YouTube links, templates, and newsletter invites automatically from Reels.",
-              },
-              {
-                icon: GraduationCap,
-                title: "Coaches & Educators",
-                badge: "Book & Educate",
-                desc: "Deliver lead magnets, course previews, and discovery call calendar links on autopilot.",
-              },
-              {
-                icon: ShoppingBag,
-                title: "E-Commerce & DTC",
-                badge: "Convert Comments",
-                desc: "Instantly drop exclusive discount codes and product links right when buyer intent is highest.",
-              },
-              {
-                icon: Briefcase,
-                title: "Agencies & Teams",
-                badge: "Scale Clients",
-                desc: "Manage multiple client automations with zero manual DM handling and zero ban risk.",
-              },
-            ].map((audience) => (
-              <div
-                key={audience.title}
-                className="rounded-xl border border-border/80 bg-background/50 p-5 hover:border-primary/40 hover:bg-card/60 transition-all group"
+
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
+            {/* Bento 1 (Large): Comment -> DM + Public Reply */}
+            <div className="md:col-span-4 rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <MessageSquare className="size-5" />
+                  </div>
+                  <Link href="/features/comment-to-dm" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                    Learn more <ArrowRight className="size-3" />
+                  </Link>
+                </div>
+                <h3 className="text-xl font-bold tracking-tight">Comment → DM + Auto Public Reply</h3>
+                <p className="mt-2 text-sm text-muted-foreground max-w-xl leading-relaxed">
+                  Trigger on specific keywords or any comment—across all posts or one specific Reel. GiveReply posts a varied public reply and drops your link directly in their inbox.
+                </p>
+              </div>
+
+              {/* Mini Visual Flow */}
+              <div className="mt-6 grid sm:grid-cols-3 gap-3">
+                {[
+                  { step: "Trigger", title: 'Keyword: "GUIDE"', detail: "Or any comment on Reel" },
+                  { step: "Public Reply", title: '"Sent! Check DMs ✨"', detail: "18+ varied templates" },
+                  { step: "Private DM", title: "Link Delivered", detail: "Instant Graph API send" },
+                ].map(item => (
+                  <div key={item.step} className="rounded-xl border border-border bg-secondary/40 p-3.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">{item.step}</span>
+                    <p className="text-xs font-semibold mt-1">{item.title}</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{item.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Bento 2: Follower Gate */}
+            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm relative">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <Shield className="size-5" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                    <Crown className="size-3" /> PRO
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold tracking-tight">Follower Gate</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  Require users to follow your account before receiving your link. Turns viral comments into real followers automatically.
+                </p>
+              </div>
+              <div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2">
+                <p className="text-[11px] font-semibold flex items-center gap-1.5">
+                  <Lock className="size-3 text-primary" /> Follow @your_brand to unlock
+                </p>
+                <div className="flex gap-1.5">
+                  <span className="flex-1 text-center py-1 rounded-md border border-border bg-card text-[10px] font-medium">Follow</span>
+                  <span className="flex-1 text-center py-1 rounded-md bg-primary text-primary-foreground text-[10px] font-semibold">I Followed! ✅</span>
+                </div>
+              </div>
+              <Link href="/features/follower-gate" className="mt-4 text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
+                See how Follower Gate works <ArrowRight className="size-3" />
+              </Link>
+            </div>
+
+            {/* Bento 3: Follow-Up Messages */}
+            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                    <Clock className="size-5" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                    <Crown className="size-3" /> PRO
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold tracking-tight">Follow-Up Sequences</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  Automatically send timed follow-up DMs (30 mins to 48 hours later) via Upstash QStash to nudge leads who haven&apos;t clicked yet.
+                </p>
+              </div>
+              <div className="mt-5 space-y-2">
+                {[
+                  { time: "0m", text: "Initial guide & link sent" },
+                  { time: "+1h", text: "Quick check-in reminder" },
+                  { time: "+24h", text: "Special offer follow-up" },
+                ].map(step => (
+                  <div key={step.time} className="flex items-center gap-2.5 text-xs rounded-lg bg-secondary/50 px-3 py-2 border border-border/60">
+                    <span className="font-mono text-[10px] font-bold text-primary w-8 shrink-0">{step.time}</span>
+                    <span className="text-muted-foreground truncate">{step.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Bento 4: Contact CRM */}
+            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+              <div>
+                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-4">
+                  <Users className="size-5" />
+                </div>
+                <h3 className="text-lg font-bold tracking-tight">Lead &amp; Contact CRM</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  Every commenter and DM lead is automatically saved with follower status, interaction count, and email capture—ready for 1-click CSV export.
+                </p>
+              </div>
+              <div className="mt-5 rounded-xl border border-border bg-secondary/40 p-3 space-y-2">
+                {[
+                  { handle: "@maya.creates", tag: "Follower", color: "text-emerald-500 bg-emerald-500/10" },
+                  { handle: "@rohan_fit", tag: "Lead", color: "text-primary bg-primary/10" },
+                ].map(row => (
+                  <div key={row.handle} className="flex items-center justify-between text-xs">
+                    <span className="font-medium">{row.handle}</span>
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${row.color}`}>{row.tag}</span>
+                  </div>
+                ))}
+                <div className="pt-1.5 border-t border-border/70 flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>Auto-captured</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-foreground"><Download className="size-3" /> Export CSV</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bento 5: Rate-Safe Delivery */}
+            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+              <div>
+                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-4">
+                  <ShieldCheck className="size-5" />
+                </div>
+                <h3 className="text-lg font-bold tracking-tight">Rate-Safe Queueing</h3>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  Built-in organic jitter delays, Redis sliding-window rate limits, loop protection, and automated STOP/START opt-out compliance.
+                </p>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg bg-secondary/50 p-2.5 border border-border/60">
+                  <p className="font-bold text-foreground">800–1800ms</p>
+                  <p className="text-muted-foreground text-[10px]">Human jitter delay</p>
+                </div>
+                <div className="rounded-lg bg-secondary/50 p-2.5 border border-border/60">
+                  <p className="font-bold text-foreground">STOP / START</p>
+                  <p className="text-muted-foreground text-[10px]">Meta opt-out ready</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bento 6 (Full-Width Strip): Free DM Script Generator */}
+            <div className="md:col-span-6 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-purple-500/5 to-pink-500/10 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-4">
+                <div className="size-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                  <Wand2 className="size-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Free Tool — No Sign-Up Required</span>
+                  <h3 className="text-base sm:text-lg font-bold">Instagram DM Script Generator</h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Generate high-converting DM replies for lead magnets, product launches, and Reel giveaways in seconds.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/tools/instagram-dm-script-generator"
+                className="shrink-0 inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-card border border-border text-sm font-semibold hover:bg-secondary transition-colors w-fit"
               >
+                Try Script Generator <ArrowRight className="size-4 text-primary" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ━━━━━ Before vs After Workflow Comparison ━━━━━ */}
+      <section className="py-20 bg-card/40 border-y border-border">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Why Comment-to-DM Wins</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Stop losing traffic to &ldquo;Link in Bio&rdquo; drop-off</h2>
+            <p className="mt-3 text-muted-foreground text-sm sm:text-base">
+              Keep viewers inside Instagram where intent is highest—and boost post reach with every comment.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+            {/* Old Way */}
+            <div className="rounded-2xl border border-border bg-background/60 p-6 sm:p-8">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 text-destructive px-3 py-1 text-xs font-semibold mb-4">
+                <XCircle className="size-3.5" /> The Old Manual / Bio-Link Way
+              </div>
+              <h3 className="text-lg font-bold mb-4">5 steps of friction = lost clicks</h3>
+              <ul className="space-y-3 text-sm text-muted-foreground">
+                {[
+                  "Viewer stops scrolling and leaves your Reel",
+                  "Hunts for your profile and taps the bio link",
+                  "Gets lost scrolling 10 unrelated links on Linktree",
+                  "Or you manually copy-paste DMs until rate-limited",
+                  "Zero automated follow-ups or follower verification",
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <XCircle className="size-4 text-destructive/70 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* GiveReply Way */}
+            <div className="rounded-2xl border-2 border-primary/50 bg-card p-6 sm:p-8 glow-primary">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-500 px-3 py-1 text-xs font-semibold mb-4">
+                <CheckCircle2 className="size-3.5" /> The GiveReply Autopilot Way
+              </div>
+              <h3 className="text-lg font-bold mb-4">1 comment → instant DM in 2 seconds</h3>
+              <ul className="space-y-3 text-sm text-foreground">
+                {[
+                  "Viewer comments your keyword right on the Reel (boosting reach)",
+                  "GiveReply posts a natural public reply automatically",
+                  "Optional Follower Gate turns commenters into followers first",
+                  "Direct link drops straight into their Instagram DM inbox",
+                  "Leads save to your CRM & receive timed follow-ups on autopilot",
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 pt-5 border-t border-border flex flex-wrap gap-4 text-xs font-semibold">
+                <Link href="/compare/linktree" className="text-primary hover:underline inline-flex items-center gap-1">
+                  GiveReply vs Linktree <ArrowRight className="size-3" />
+                </Link>
+                <Link href="/compare/manychat" className="text-primary hover:underline inline-flex items-center gap-1">
+                  GiveReply vs ManyChat <ArrowRight className="size-3" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ━━━━━ How It Works ━━━━━ */}
+      <section id="how-it-works" className="py-20 lg:py-28">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="text-center mb-16">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Simple 2-Minute Setup</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How GiveReply Works</h2>
+            <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
+              Go from sign-up to automated Reel DMs in three steps—no complex flow builders or coding required.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 relative">
+            {[
+              { step: "01", icon: UserPlus, title: "Connect Instagram", desc: "Link your Instagram Business or Creator account via official Meta Business OAuth in under 30 seconds." },
+              { step: "02", icon: Zap, title: "Set Keyword or Any Comment", desc: "Pick a specific post or all posts, choose your trigger keyword (e.g., \"LINK\"), and preview your DM live." },
+              { step: "03", icon: Send, title: "Deliver DMs on Autopilot", desc: "GiveReply replies publicly to the comment, sends the DM instantly, and captures every lead in your CRM." },
+            ].map(item => (
+              <div key={item.step} className="rounded-2xl border border-border bg-card p-8 relative group hover:border-primary/40 transition-all shadow-sm">
+                <span className="absolute top-6 right-6 text-5xl font-black text-muted-foreground/10 group-hover:text-primary/15 transition-colors">
+                  {item.step}
+                </span>
+                <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <item.icon className="size-6" />
+                </div>
+                <h3 className="text-lg font-bold mb-2">{item.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Built For Audience Grid */}
+          <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { icon: Sparkles, title: "Content Creators", badge: "Grow & Monetize", desc: "Deliver templates, freebies, YouTube links, and affiliate picks straight from Reels." },
+              { icon: GraduationCap, title: "Coaches & Educators", badge: "Book Calls", desc: "Send lead magnets, course previews, and calendar links while viewers are engaged." },
+              { icon: ShoppingBag, title: "E-Commerce & DTC", badge: "Convert Buyers", desc: "Drop discount codes and product checkout links right when buyer intent peaks." },
+              { icon: Briefcase, title: "Agencies & Brands", badge: "Scale Cleanly", desc: "Manage multiple Instagram accounts with predictable flat-rate billing." },
+            ].map(audience => (
+              <div key={audience.title} className="rounded-xl border border-border bg-card/60 p-5 hover:border-primary/40 transition-all">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="size-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <div className="size-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                     <audience.icon className="size-4" />
                   </div>
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">
+                  <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-secondary text-muted-foreground">
                     {audience.badge}
                   </span>
                 </div>
-                <h3 className="font-semibold text-sm mb-1 text-foreground">{audience.title}</h3>
+                <h3 className="font-semibold text-sm mb-1">{audience.title}</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">{audience.desc}</p>
               </div>
             ))}
@@ -217,192 +801,163 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ━━━━━ How It Works ━━━━━ */}
-      <section id="how-it-works" className="py-24 lg:py-32">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="text-center mb-16 stagger-children">
-            <p className="text-sm font-semibold text-primary mb-3">Simple Setup</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How GiveReply Works</h2>
-            <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">Three simple steps to automate your Instagram DMs. No coding required.</p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-8 stagger-children">
-            {[
-              { step: "01", icon: UserPlus, title: "Connect Instagram", desc: "Link your Instagram Business or Creator account via secure Meta OAuth. Takes 30 seconds." },
-              { step: "02", icon: Zap, title: "Create Automation", desc: "Set a keyword trigger (e.g., \"LINK\") and write the DM message you want to send automatically." },
-              { step: "03", icon: Send, title: "Watch DMs Fly", desc: "When someone comments your keyword, they instantly get your DM. Track everything in real-time." },
-            ].map((item) => (
-              <div key={item.step} className="glass-card p-8 relative group">
-                <span className="absolute top-6 right-6 text-5xl font-black text-muted-foreground/10 group-hover:text-primary/10 transition-colors">{item.step}</span>
-                <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
-                  <item.icon className="size-6 text-primary" />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">{item.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ━━━━━ Features ━━━━━ */}
-      <section id="features" className="py-24 lg:py-32 bg-card/30">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="text-center mb-16">
-            <p className="text-sm font-semibold text-primary mb-3">Powerful Features</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Everything you need to grow on Instagram</h2>
-            <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">From comment-to-DM automation to follower gates and follow-up messages — all in one platform.</p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 stagger-children">
-            {[
-              { icon: MessageSquare, title: "Comment → DM Automation", desc: "When someone comments a keyword on your Post or Reel, they instantly receive a DM with your link or message.", free: true },
-              { icon: Shield, title: "Follower Gate", desc: "Require users to follow your account before delivering the DM content. Grow your audience on autopilot.", free: false },
-              { icon: Clock, title: "Follow-Up Messages", desc: "Send time-delayed follow-up DMs (1hr, 24hr later) to keep the conversation going and close more sales.", free: false },
-              { icon: Users, title: "Contact CRM", desc: "Automatically build a CRM of everyone who interacts with your automations. Export to CSV anytime.", free: true },
-              { icon: BarChart3, title: "Real-Time Analytics", desc: "Track DMs sent, link clicks, leads captured, and automation performance — all in a live dashboard.", free: true },
-              { icon: Zap, title: "Rate-Safe Delivery", desc: "Smart queue system ensures your DMs are delivered safely within Instagram's rate limits. No account bans.", free: true },
-            ].map((feature) => (
-              <div key={feature.title} className="glass-card p-6 relative">
-                {!feature.free && (
-                  <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-                    <Crown className="size-3" /> PRO
-                  </span>
-                )}
-                <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
-                  <feature.icon className="size-5 text-primary" />
-                </div>
-                <h3 className="font-semibold mb-2">{feature.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{feature.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ━━━━━ Pricing ━━━━━ */}
-      <section id="pricing" className="py-24 lg:py-32">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="text-center mb-16">
-            <p className="text-sm font-semibold text-primary mb-3">Simple Pricing</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Start free. Scale when you&apos;re ready.</h2>
-            <p className="mt-4 text-muted-foreground max-w-xl mx-auto">No hidden fees. No per-contact billing. Just simple, flat-rate pricing.</p>
+      <section id="pricing" className="py-20 lg:py-28 bg-card/30 border-t border-border">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="text-center mb-14">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Simple Flat-Rate Pricing</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Start free. Scale without contact taxes.</h2>
+            <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
+              Unlike tools that hike your bill when your follower count grows, GiveReply Pro stays a flat ₹299/month.
+            </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-7 max-w-4xl mx-auto">
             {/* Free Plan */}
-            <div className="rounded-2xl border border-border p-8 bg-card relative">
-              <h3 className="text-lg font-semibold">Free</h3>
-              <p className="text-sm text-muted-foreground mt-1">Perfect for getting started</p>
-              <div className="mt-6">
-                <span className="text-4xl font-bold">₹0</span>
-                <span className="text-muted-foreground text-sm">/month</span>
+            <div className="rounded-2xl border border-border p-8 bg-card flex flex-col justify-between shadow-sm">
+              <div>
+                <h3 className="text-lg font-bold">Free</h3>
+                <p className="text-sm text-muted-foreground mt-1">Perfect for getting started</p>
+                <div className="mt-6 flex items-baseline gap-1">
+                  <span className="text-4xl font-extrabold tracking-tight">₹0</span>
+                  <span className="text-muted-foreground text-sm">/month</span>
+                </div>
+                <ul className="mt-7 space-y-3">
+                  {[
+                    "1 Instagram Account",
+                    "1,000 DMs per month",
+                    "Comment → DM Automation",
+                    "DM Keyword Triggers",
+                    "Contact CRM & CSV Export",
+                    "Real-Time Dashboard Analytics",
+                  ].map(item => (
+                    <li key={item} className="flex items-start gap-3 text-sm">
+                      <Check className="size-4 text-primary mt-0.5 shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <Link href="/signup" className="mt-6 w-full inline-flex items-center justify-center h-11 rounded-lg border border-border text-sm font-medium hover:bg-secondary transition-colors">
+              <Link
+                href="/signup"
+                className="mt-8 w-full inline-flex items-center justify-center h-11 rounded-xl border border-border text-sm font-semibold hover:bg-secondary transition-colors"
+              >
                 Get Started Free
               </Link>
-              <ul className="mt-8 space-y-3">
-                {[
-                  "1 Instagram Account",
-                  "1,000 DMs per month",
-                  "Comment → DM Automation",
-                  "Contact CRM",
-                  "Message Logs",
-                  "Basic Analytics",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm">
-                    <Check className="size-4 text-primary mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
 
             {/* Pro Plan */}
-            <div className="rounded-2xl border-2 border-primary p-8 bg-card relative glow-primary">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1 text-xs font-semibold text-primary-foreground">
+            <div className="rounded-2xl border-2 border-primary p-8 bg-card relative glow-primary flex flex-col justify-between shadow-lg">
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1 text-xs font-semibold text-primary-foreground shadow-sm">
                 <Star className="size-3" /> MOST POPULAR
               </div>
-              <h3 className="text-lg font-semibold">Pro</h3>
-              <p className="text-sm text-muted-foreground mt-1">For serious creators & businesses</p>
-              <div className="mt-6">
-                <span className="text-4xl font-bold">₹299</span>
-                <span className="text-muted-foreground text-sm">/month</span>
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-bold">Pro</h3>
+                  <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">Unlimited DMs</span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">For serious creators &amp; businesses</p>
+                <div className="mt-6 flex items-baseline gap-1">
+                  <span className="text-4xl font-extrabold tracking-tight">₹299</span>
+                  <span className="text-muted-foreground text-sm">/month</span>
+                </div>
+                <ul className="mt-7 space-y-3">
+                  {[
+                    "2 Instagram Accounts",
+                    "Unlimited DMs per month",
+                    "Everything in Free",
+                    "Follower Gate — require follow before DM",
+                    "Follow-Up Messages — automated sequences",
+                    "Priority Support",
+                    "No GiveReply branding",
+                  ].map(item => (
+                    <li key={item} className="flex items-start gap-3 text-sm">
+                      <Check className="size-4 text-primary mt-0.5 shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <Link href="/signup" className="mt-6 w-full inline-flex items-center justify-center h-11 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all glow-primary-hover">
-                Upgrade to Pro <ArrowRight className="size-4 ml-1" />
-              </Link>
-              <ul className="mt-8 space-y-3">
-                {[
-                  "2 Instagram Accounts",
-                  "Unlimited DMs per month",
-                  "Everything in Free",
-                  "Follower Gate — require follow before DM",
-                  "Follow-Up Messages — automated sequences",
-                  "Priority Support",
-                  "No GiveReply branding",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm">
-                    <Check className="size-4 text-primary mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-8 space-y-2.5">
+                <Link
+                  href="/signup"
+                  className="w-full inline-flex items-center justify-center h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all glow-primary-hover"
+                >
+                  Upgrade to Pro <ArrowRight className="size-4 ml-1.5" />
+                </Link>
+                <p className="text-center text-[11px] text-muted-foreground">
+                  Cancel anytime • Secure checkout via Dodo Payments
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ━━━━━ FAQ ━━━━━ */}
-      <section id="faq" className="py-24 lg:py-32 bg-card/30">
-        <div className="mx-auto max-w-3xl px-6">
+      <section id="faq" className="py-20 lg:py-28 border-t border-border">
+        <div className="mx-auto max-w-3xl px-5 sm:px-6">
           <div className="text-center mb-12">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">FAQ</p>
             <h2 className="text-3xl font-bold tracking-tight">Frequently Asked Questions</h2>
           </div>
           <div className="space-y-3">
-            <FaqItem q="Is GiveReply safe to use with my Instagram account?" a="Yes! GiveReply uses the official Instagram Graph API provided by Meta. We never use scraping, browser automation, or any method that violates Instagram's terms. Your account is completely safe." />
-            <FaqItem q="How does the comment-to-DM automation work?" a="You create an automation with a keyword (e.g., 'LINK'). When someone comments that keyword on your post or Reel, Instagram notifies our server via webhook, and we instantly send them a DM with your message. It takes about 2-5 seconds." />
-            <FaqItem q="What is the Follower Gate?" a="The Follower Gate is a Pro feature that checks if the person commenting actually follows your account. If they don't, they'll receive a 'Follow to unlock' message first. Once they follow, the content is delivered automatically." />
-            <FaqItem q="What are Follow-Up Messages?" a="Follow-up messages are automated DMs sent after the initial message — for example, 1 hour later or 24 hours later. This is perfect for nurturing leads, reminding them about your offer, or building a relationship." />
-            <FaqItem q="Do I need a Business or Creator account?" a="Yes, you need either an Instagram Business or Creator account (both work). This is required by Meta to use the Instagram Graph API for messaging." />
-            <FaqItem q="Can I cancel anytime?" a="Absolutely. You can cancel your Pro subscription anytime from your dashboard. You'll keep Pro features until the end of your billing period." />
-            <FaqItem q="What payment methods do you accept?" a="We accept credit/debit cards, UPI, net banking, and digital wallets. All major payment methods are supported." />
+            <FaqItem q="Is GiveReply safe to use with my Instagram account?" a="Yes! GiveReply uses the official Instagram Graph API provided by Meta. We never use scraping, browser automation, or passwords. Messages use organic jitter delays and honor STOP/START opt-outs." />
+            <FaqItem q="How does the comment-to-DM automation work?" a="You create an automation with a keyword (e.g., 'LINK') or set it to trigger on any comment. When someone comments on your post or Reel, Instagram notifies our webhook and GiveReply sends a public reply plus an instant DM in 2–5 seconds." />
+            <FaqItem q="What is the Follower Gate?" a="Follower Gate is a Pro feature that checks if the commenter follows your account before delivering your link. If they don't, they get a 'Follow to unlock' card and receive your link once they follow and tap 'I Followed!' or reply DONE." />
+            <FaqItem q="What are Follow-Up Messages?" a="Follow-up messages are timed automated DMs sent after the initial reply (from 30 minutes up to 48 hours later) via Upstash QStash—ideal for reminding leads about your offer or calendar link." />
+            <FaqItem q="Do I need a Business or Creator account?" a="Yes, you need either an Instagram Business or Creator account. This is required by Meta to use the official Instagram Graph API." />
+            <FaqItem q="Can I cancel anytime?" a="Yes. You can cancel your Pro subscription anytime, and you keep Pro features until the end of your current billing period." />
+            <FaqItem q="What payment methods do you accept?" a="Subscriptions are processed securely via Dodo Payments, supporting major credit/debit cards, UPI, and global & local payment methods." />
           </div>
         </div>
       </section>
 
       {/* ━━━━━ CTA ━━━━━ */}
-      <section className="py-24 lg:py-32 relative overflow-hidden">
-        <div className="absolute inset-0 bg-grid opacity-30" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-purple-600/20 rounded-full blur-[150px]" />
-        <div className="relative mx-auto max-w-3xl px-6 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
-            Ready to automate your <span className="gradient-text">Instagram DMs</span>?
-          </h2>
-          <p className="mt-6 text-lg text-muted-foreground max-w-xl mx-auto">
-            Save hours every week with automated DM responses. Start free — upgrade when you&apos;re ready.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/signup" className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow">
-              Get Started Free <ArrowRight className="size-4" />
-            </Link>
+      <section className="py-20 lg:py-28 relative overflow-hidden border-t border-border">
+        <div className="absolute inset-0 bg-grid" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-primary/15 rounded-full blur-[140px] pointer-events-none" />
+        <div className="relative mx-auto max-w-3xl px-5 sm:px-6 text-center">
+          <div className="rounded-3xl border border-border bg-card/90 backdrop-blur-xl p-8 sm:p-14 shadow-xl">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
+              Ready to automate your <span className="gradient-text">Instagram DMs</span>?
+            </h2>
+            <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-xl mx-auto">
+              Turn comments into leads and followers 24/7. Start with 1,000 free DMs/month—upgrade only when you&apos;re ready.
+            </p>
+            <div className="mt-8 flex flex-col sm:flex-row gap-3.5 justify-center">
+              <Link
+                href="/signup"
+                className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow"
+              >
+                Get Started Free <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href="/tools/instagram-dm-script-generator"
+                className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border bg-background text-sm font-semibold hover:bg-secondary transition-colors"
+              >
+                Try Free DM Script Generator
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ━━━━━ Footer ━━━━━ */}
-      <footer className="border-t border-border py-14">
-        <div className="mx-auto max-w-7xl px-6">
+      <footer className="border-t border-border py-14 bg-card/30">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
             <div className="col-span-2">
-              <div className="flex items-center gap-2 mb-4">
+              <div className="flex items-center gap-2.5 mb-4">
                 <Logo className="size-8" />
                 <span className="text-lg font-bold">GiveReply</span>
               </div>
               <p className="text-sm text-muted-foreground max-w-sm leading-relaxed mb-4">
                 The simplest Instagram DM automation tool for creators and businesses. Turn comments into conversations — on autopilot.
               </p>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary text-xs text-muted-foreground">
-                <span className="size-2 rounded-full bg-green-500 animate-pulse" />
-                Official Meta Graph API Partner
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary border border-border text-xs text-muted-foreground">
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                Official Meta Graph API
               </div>
             </div>
 
@@ -417,7 +972,7 @@ export default function LandingPage() {
             </div>
 
             <div>
-              <h4 className="text-sm font-semibold mb-4">Compare</h4>
+              <h4 className="text-sm font-semibold mb-4">Compare &amp; Tools</h4>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><Link href="/compare/manychat" className="hover:text-foreground transition-colors">ManyChat Alternative</Link></li>
                 <li><Link href="/compare/linktree" className="hover:text-foreground transition-colors">Linktree Alternative</Link></li>
@@ -428,16 +983,17 @@ export default function LandingPage() {
             <div>
               <h4 className="text-sm font-semibold mb-4">Legal</h4>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><Link href="/terms" className="hover:text-foreground transition-colors">Terms & Conditions</Link></li>
+                <li><Link href="/terms" className="hover:text-foreground transition-colors">Terms &amp; Conditions</Link></li>
                 <li><Link href="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
                 <li><Link href="/refunds" className="hover:text-foreground transition-colors">Refund Policy</Link></li>
                 <li><a href="mailto:admin@givereply.com" className="hover:text-foreground transition-colors">Contact Us</a></li>
               </ul>
             </div>
           </div>
+
           <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
             <p>© {new Date().getFullYear()} GiveReply. All rights reserved.</p>
-            <p>Built for creators worldwide. Safe & compliant with Meta policies.</p>
+            <p>Built for creators worldwide. Safe &amp; compliant with Meta policies.</p>
           </div>
         </div>
       </footer>
