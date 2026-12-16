@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo"
 import { useTheme } from "@/components/theme-provider"
 import {
   MessageSquare, Zap, Shield, Users, Crown, Check, ChevronDown,
-  ArrowRight, Sparkles, Send, Eye, UserPlus, Clock, Star,
+  ArrowRight, Sparkles, Send, Eye, UserPlus, Clock,
   ShieldCheck, Lock, GraduationCap, ShoppingBag, Briefcase,
   Sun, Moon, Menu, X, Heart, CheckCircle2, XCircle, Wand2, Download
 } from "lucide-react"
@@ -23,7 +23,7 @@ const DEMO_SCENARIOS: Record<string, {
 }> = {
   LINK: {
     keyword: "LINK",
-    comment: "LINK please! 🙌",
+    comment: "LINK please!",
     publicReply: "Sent! Check your inbox ✨",
     dmTitle: "Creator Toolkit Link",
     dmBody: "Hey! Thanks for commenting on the Reel — here is the exact resource link you asked for:",
@@ -31,10 +31,10 @@ const DEMO_SCENARIOS: Record<string, {
   },
   GUIDE: {
     keyword: "GUIDE",
-    comment: "GUIDE 🔥",
+    comment: "GUIDE",
     publicReply: "Check your DMs! 📥",
     dmTitle: "2026 Reel Growth Playbook",
-    dmBody: "Awesome! Here is your free PDF playbook with all 15 viral hook templates inside:",
+    dmBody: "Here is your free PDF playbook with all 15 viral hook templates inside:",
     dmLink: "givereply.com/reel-playbook.pdf",
   },
   DISCOUNT: {
@@ -58,7 +58,6 @@ function InteractiveHeroDemo() {
 
   const scenario = DEMO_SCENARIOS[selectedKey] || DEMO_SCENARIOS.LINK
 
-  // Auto-cycle demo scenarios subtly until the visitor interacts
   useEffect(() => {
     if (userInteracted) return
     const keys = Object.keys(DEMO_SCENARIOS)
@@ -83,8 +82,8 @@ function InteractiveHeroDemo() {
     setActiveComment(customText || DEMO_SCENARIOS[matchedKey].comment)
     setGateUnlocked(false)
     setStage(1)
-    setTimeout(() => setStage(2), 380)
-    setTimeout(() => setStage(3), 820)
+    setTimeout(() => setStage(2), 360)
+    setTimeout(() => setStage(3), 800)
   }
 
   function handleCustomSubmit(e: React.FormEvent) {
@@ -98,18 +97,15 @@ function InteractiveHeroDemo() {
   }
 
   return (
-    <div className="relative w-full max-w-[540px] mx-auto lg:mx-0">
-      {/* Ambient glow */}
-      <div className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-primary/20 via-purple-500/15 to-pink-500/20 blur-2xl opacity-70 pointer-events-none" />
-
-      <div className="relative rounded-2xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+    <div className="w-full max-w-[560px] mx-auto lg:mx-0">
+      <div className="rounded-xl border border-border bg-card shadow-[0_12px_40px_-12px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.65)] overflow-hidden">
         {/* Simulator Top Bar */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/40">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-secondary/50">
           <div className="flex items-center gap-2">
-            <span className="size-2.5 rounded-full bg-red-400/80" />
-            <span className="size-2.5 rounded-full bg-amber-400/80" />
-            <span className="size-2.5 rounded-full bg-emerald-400/80" />
-            <span className="ml-2 text-[11px] font-medium text-muted-foreground">Live Automation Simulator</span>
+            <span className="size-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+            <span className="size-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+            <span className="size-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+            <span className="ml-2 text-[11px] font-mono text-muted-foreground">live-automation-preview</span>
           </div>
           <button
             type="button"
@@ -118,9 +114,9 @@ function InteractiveHeroDemo() {
               setFollowGateEnabled(v => !v)
               setGateUnlocked(false)
             }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold border transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-semibold border transition-colors cursor-pointer ${
               followGateEnabled
-                ? "bg-primary/15 text-primary border-primary/30"
+                ? "bg-blue-600 text-white border-blue-600"
                 : "bg-background text-muted-foreground border-border hover:text-foreground"
             }`}
           >
@@ -129,39 +125,41 @@ function InteractiveHeroDemo() {
           </button>
         </div>
 
-        {/* Two-panel product view: Left Reel Comments -> Right Instant DM */}
+        {/* Two-panel product view */}
         <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
-          {/* Left: Instagram Reel Comment Feed */}
-          <div className="p-4 flex flex-col justify-between bg-background/40">
+          {/* Left: Reel Comment Feed */}
+          <div className="p-4 flex flex-col justify-between bg-background/50">
             <div>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="size-7 rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[1.5px]">
-                    <div className="size-full rounded-full bg-card flex items-center justify-center text-[10px] font-bold">Y</div>
+                  <div className="size-7 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-bold">
+                    Y
                   </div>
                   <div>
                     <p className="text-xs font-semibold leading-none">@your_brand</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Reel • &ldquo;Comment {scenario.keyword}&rdquo;</p>
+                    <p className="text-[10px] font-mono text-muted-foreground mt-0.5">Trigger: {scenario.keyword}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">Reel</span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-border bg-card text-muted-foreground">REEL</span>
               </div>
 
-              {/* Mini Reel Preview Card */}
-              <div className="rounded-xl bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white p-3.5 mb-3 relative overflow-hidden">
-                <div className="absolute top-2 right-2 flex items-center gap-1 text-[10px] bg-white/10 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                  <Heart className="size-2.5 text-pink-400 fill-pink-400" /> 4.8K
+              {/* Crisp Dark Editorial Reel Card */}
+              <div className="rounded-lg bg-zinc-950 text-zinc-50 border border-zinc-800 p-3.5 mb-3 relative">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Rule Active</span>
+                  <span className="inline-flex items-center gap-1 text-[10px] text-zinc-300 font-mono">
+                    <Heart className="size-2.5 text-rose-500 fill-rose-500" /> 4.8K
+                  </span>
                 </div>
-                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Auto-Trigger Active</p>
-                <p className="text-xs font-semibold mt-1 leading-snug">
-                  Comment <span className="text-amber-300 font-bold">&ldquo;{scenario.keyword}&rdquo;</span> below &amp; I&apos;ll DM it instantly 👇
+                <p className="text-xs font-medium leading-snug text-zinc-100">
+                  Comment <span className="font-mono font-bold text-blue-400">&ldquo;{scenario.keyword}&rdquo;</span> below &amp; I&apos;ll DM it instantly
                 </p>
               </div>
 
-              {/* Live Comment & Public Reply */}
+              {/* Live Comment + Public Reply */}
               <div className="space-y-2.5 min-h-[108px]">
                 <div className="flex items-start gap-2 animate-fade-in">
-                  <div className="size-6 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                  <div className="size-6 rounded-full bg-zinc-200 dark:bg-zinc-800 text-foreground flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                     A
                   </div>
                   <div className="text-xs leading-snug">
@@ -173,10 +171,10 @@ function InteractiveHeroDemo() {
 
                 {stage >= 2 && (
                   <div className="flex items-start gap-2 pl-6 animate-fade-in">
-                    <div className="size-5 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center text-[9px] font-bold shrink-0 mt-0.5">
+                    <div className="size-5 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center text-[9px] font-bold shrink-0 mt-0.5">
                       Y
                     </div>
-                    <div className="text-[11px] leading-snug rounded-xl bg-secondary/80 px-2.5 py-1.5 border border-border">
+                    <div className="text-[11px] leading-snug rounded-lg bg-secondary px-2.5 py-1.5 border border-border">
                       <span className="font-semibold">@your_brand</span>{" "}
                       <span className="text-muted-foreground">{scenario.publicReply}</span>
                     </div>
@@ -185,19 +183,19 @@ function InteractiveHeroDemo() {
               </div>
             </div>
 
-            {/* Interactive Keyword Try-it Controls */}
+            {/* Interactive Controls */}
             <div className="pt-3 border-t border-border mt-3 space-y-2">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] text-muted-foreground font-medium mr-0.5">Try:</span>
+                <span className="text-[10px] text-muted-foreground font-mono mr-0.5">TEST:</span>
                 {Object.keys(DEMO_SCENARIOS).map(k => (
                   <button
                     key={k}
                     type="button"
                     onClick={() => triggerKeyword(k)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all cursor-pointer ${
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border transition-colors cursor-pointer ${
                       selectedKey === k
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-secondary/60 text-muted-foreground border-border hover:text-foreground"
+                        ? "bg-zinc-950 text-white border-zinc-950 dark:bg-white dark:text-zinc-950 dark:border-white"
+                        : "bg-card text-muted-foreground border-border hover:text-foreground"
                     }`}
                   >
                     {k}
@@ -209,11 +207,11 @@ function InteractiveHeroDemo() {
                   value={customInput}
                   onChange={e => setCustomInput(e.target.value)}
                   placeholder="Type LINK, GUIDE, or DISCOUNT..."
-                  className="flex-1 h-8 rounded-lg border border-input bg-background px-2.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="flex-1 h-8 rounded-md border border-input bg-background px-2.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
                 />
                 <button
                   type="submit"
-                  className="h-8 px-2.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-primary/90 transition-colors cursor-pointer shrink-0"
+                  className="h-8 px-2.5 rounded-md bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 text-[11px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shrink-0"
                   aria-label="Send demo comment"
                 >
                   <Send className="size-3.5" />
@@ -227,40 +225,40 @@ function InteractiveHeroDemo() {
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
-                  <div className="size-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-[10px] font-bold">
+                  <div className="size-7 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-bold">
                     Y
                   </div>
                   <div>
                     <p className="text-xs font-semibold leading-none">Instagram DM</p>
-                    <p className="text-[10px] text-emerald-500 font-medium mt-0.5 flex items-center gap-1">
-                      <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Active • Auto-DM
+                    <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 flex items-center gap-1">
+                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                      Connected
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] text-muted-foreground font-mono">1.4s</span>
+                <span className="text-[10px] text-muted-foreground font-mono bg-secondary px-1.5 py-0.5 rounded">1.4s</span>
               </div>
 
               <div className="mt-3.5 space-y-2.5 min-h-[215px]">
                 <div className="flex justify-end">
-                  <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-secondary px-3 py-2 text-[11px] text-muted-foreground">
-                    💬 Commented &ldquo;{activeComment}&rdquo;
+                  <div className="max-w-[88%] rounded-xl rounded-br-sm bg-secondary border border-border px-3 py-2 text-[11px] text-muted-foreground">
+                    Commented &ldquo;{activeComment}&rdquo;
                   </div>
                 </div>
 
                 {stage >= 3 ? (
                   followGateEnabled && !gateUnlocked ? (
                     <div className="flex justify-start animate-fade-in">
-                      <div className="w-full rounded-2xl rounded-bl-sm border border-primary/30 bg-primary/5 p-3 space-y-2">
+                      <div className="w-full rounded-xl rounded-bl-sm border border-border bg-secondary/40 p-3 space-y-2">
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                          <Lock className="size-3.5 text-primary" />
+                          <Lock className="size-3.5 text-blue-600 dark:text-blue-400" />
                           One quick step 🔒
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-snug">
                           Follow @your_brand, then tap below to unlock your link:
                         </p>
                         <div className="grid grid-cols-2 gap-1.5 pt-1">
-                          <span className="h-7 rounded-lg border border-border bg-background flex items-center justify-center text-[10px] font-medium">
+                          <span className="h-7 rounded-md border border-border bg-background flex items-center justify-center text-[10px] font-medium">
                             Follow
                           </span>
                           <button
@@ -269,7 +267,7 @@ function InteractiveHeroDemo() {
                               setUserInteracted(true)
                               setGateUnlocked(true)
                             }}
-                            className="h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
+                            className="h-7 rounded-md bg-blue-600 text-white flex items-center justify-center text-[10px] font-semibold hover:bg-blue-700 transition-colors cursor-pointer"
                           >
                             I Followed! ✅
                           </button>
@@ -278,18 +276,18 @@ function InteractiveHeroDemo() {
                     </div>
                   ) : (
                     <div className="flex justify-start animate-fade-in">
-                      <div className="w-full rounded-2xl rounded-bl-sm bg-primary text-primary-foreground p-3 space-y-2 shadow-sm">
+                      <div className="w-full rounded-xl rounded-bl-sm bg-blue-600 text-white p-3 space-y-2">
                         {followGateEnabled && gateUnlocked && (
-                          <p className="text-[10px] font-semibold bg-white/15 rounded-md px-2 py-0.5 w-fit">
+                          <p className="text-[10px] font-semibold bg-white/15 rounded px-2 py-0.5 w-fit">
                             🎉 Thanks for following!
                           </p>
                         )}
                         <p className="text-xs font-semibold">{scenario.dmTitle}</p>
-                        <p className="text-[11px] text-primary-foreground/90 leading-relaxed">
+                        <p className="text-[11px] text-blue-50 leading-relaxed">
                           {scenario.dmBody}
                         </p>
-                        <div className="rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] font-medium flex items-center justify-between">
-                          <span className="truncate">🔗 {scenario.dmLink}</span>
+                        <div className="rounded-md bg-white/15 px-2.5 py-1.5 text-[11px] font-mono flex items-center justify-between">
+                          <span className="truncate">{scenario.dmLink}</span>
                           <ArrowRight className="size-3 shrink-0 ml-1" />
                         </div>
                       </div>
@@ -297,22 +295,22 @@ function InteractiveHeroDemo() {
                   )
                 ) : (
                   <div className="flex justify-start">
-                    <div className="rounded-2xl rounded-bl-sm bg-secondary px-3 py-2 text-[11px] text-muted-foreground flex items-center gap-1.5">
-                      <span className="size-1.5 rounded-full bg-primary animate-bounce" />
-                      <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.15s]" />
-                      <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:0.3s]" />
-                      <span className="ml-1">Sending DM...</span>
+                    <div className="rounded-xl rounded-bl-sm bg-secondary border border-border px-3 py-2 text-[11px] text-muted-foreground flex items-center gap-1.5">
+                      <span className="size-1.5 rounded-full bg-zinc-500 animate-bounce" />
+                      <span className="size-1.5 rounded-full bg-zinc-500 animate-bounce [animation-delay:0.15s]" />
+                      <span className="size-1.5 rounded-full bg-zinc-500 animate-bounce [animation-delay:0.3s]" />
+                      <span className="ml-1 font-mono text-[10px]">dispatching...</span>
                     </div>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground">
-              <span className="flex items-center gap-1 text-emerald-500 font-medium">
-                <ShieldCheck className="size-3" /> Official Meta Graph API
+            <div className="pt-2.5 border-t border-border flex items-center justify-between text-[10px] font-mono text-muted-foreground">
+              <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                <ShieldCheck className="size-3" /> Meta Graph API v24
               </span>
-              <span>Zero ban risk</span>
+              <span>800ms jitter</span>
             </div>
           </div>
         </div>
@@ -325,16 +323,16 @@ function InteractiveHeroDemo() {
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-2xl border border-border bg-card overflow-hidden transition-all hover:border-primary/30">
+    <div className="rounded-xl border border-border bg-card overflow-hidden transition-colors hover:border-zinc-300 dark:hover:border-zinc-700">
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-secondary/40 transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-secondary/40 transition-colors cursor-pointer"
       >
         <span className="text-sm font-semibold pr-4">{q}</span>
-        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180 text-primary" : ""}`} />
+        <ChevronDown className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180 text-foreground" : ""}`} />
       </button>
-      {open && <div className="px-6 pb-5 text-sm text-muted-foreground leading-relaxed border-t border-border/50 pt-3">{a}</div>}
+      {open && <div className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed border-t border-border/60 pt-3">{a}</div>}
     </div>
   )
 }
@@ -355,11 +353,11 @@ export default function LandingPage() {
       <HowToAutomateInstagramDmSchema />
 
       {/* ━━━━━ Navbar ━━━━━ */}
-      <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-border/60">
+      <nav className="fixed top-0 inset-x-0 z-50 glass border-b border-border">
         <div className="mx-auto max-w-7xl flex items-center justify-between px-5 sm:px-6 h-16">
           <Link href="/" className="flex items-center gap-2.5">
-            <Logo className="size-8" />
-            <span className="text-lg font-bold tracking-tight">GiveReply</span>
+            <Logo className="size-7" />
+            <span className="text-base font-bold tracking-tight">GiveReply</span>
           </Link>
 
           <div className="hidden md:flex items-center gap-7 text-sm font-medium text-muted-foreground">
@@ -367,14 +365,14 @@ export default function LandingPage() {
             <a href="#how-it-works" className="hover:text-foreground transition-colors">How It Works</a>
             <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
             <Link href="/tools/instagram-dm-script-generator" className="hover:text-foreground transition-colors">Free Script Tool</Link>
-            <Link href="/compare/manychat" className="hover:text-foreground transition-colors">ManyChat vs Us</Link>
+            <Link href="/compare/manychat" className="hover:text-foreground transition-colors">Compare</Link>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggleTheme}
-              className="size-9 rounded-lg border border-border bg-background/70 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+              className="size-9 rounded-lg border border-border bg-card flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
               aria-label="Toggle theme"
             >
               {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
@@ -382,13 +380,16 @@ export default function LandingPage() {
             <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors hidden sm:inline px-2.5">
               Log in
             </Link>
-            <Link href="/signup" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all glow-primary-hover">
+            <Link
+              href="/signup"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-sm font-semibold transition-colors"
+            >
               Start Free <ArrowRight className="size-3.5" />
             </Link>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(v => !v)}
-              className="md:hidden size-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:text-foreground"
+              className="md:hidden size-9 rounded-lg border border-border bg-card flex items-center justify-center text-muted-foreground hover:text-foreground"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -404,67 +405,59 @@ export default function LandingPage() {
             <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Pricing</a>
             <Link href="/tools/instagram-dm-script-generator" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Free Script Tool</Link>
             <Link href="/compare/manychat" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-muted-foreground hover:text-foreground">Compare ManyChat</Link>
-            <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-primary font-semibold">Log in →</Link>
+            <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-foreground font-semibold">Log in →</Link>
           </div>
         )}
       </nav>
 
       {/* ━━━━━ Hero ━━━━━ */}
-      <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-28 overflow-hidden">
-        <div className="absolute inset-0 bg-grid" />
-        <div className="absolute -top-24 left-1/4 w-[520px] h-[520px] bg-primary/15 rounded-full blur-[130px] pointer-events-none" />
-        <div className="absolute bottom-0 right-1/5 w-[440px] h-[440px] bg-purple-500/10 rounded-full blur-[120px] pointer-events-none" />
+      <section className="relative pt-28 pb-20 lg:pt-36 lg:pb-24 overflow-hidden">
+        <div className="absolute inset-0 bg-grid [mask-image:radial-gradient(ellipse_at_top,black_50%,transparent_85%)]" />
 
         <div className="relative mx-auto max-w-7xl px-5 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
             {/* Left Copy */}
-            <div className="lg:col-span-6 stagger-children">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary mb-6">
-                <Sparkles className="size-3.5" />
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground mb-6">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
                 <span>Official Meta Graph API • Built for Creators &amp; Brands</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight leading-[1.08]">
-                Turn every Reel{" "}
-                <span className="gradient-text">comment</span>{" "}
-                into an instant{" "}
-                <span className="gradient-text">DM &amp; lead.</span>
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight leading-[1.06] text-foreground">
+                Turn every Reel comment into an instant{" "}
+                <span className="text-blue-600 dark:text-blue-400">DM &amp; lead.</span>
               </h1>
 
-              <p className="mt-6 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
-                Automatically reply to comments and deliver links, lead magnets, and discount codes inside Instagram DMs in seconds—with built-in Follower Gates and flat-rate pricing.
+              <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+                Automatically reply to Instagram comments and deliver links, lead magnets, and discount codes in DMs within seconds—with Follower Gates and flat-rate pricing.
               </p>
 
-              <div className="mt-8 flex flex-col sm:flex-row gap-3.5">
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold text-sm transition-colors"
                 >
                   Start Free — 1,000 DMs/mo <ArrowRight className="size-4" />
                 </Link>
                 <a
                   href="#how-it-works"
-                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors"
                 >
-                  <Eye className="size-4 text-primary" /> See How It Works
+                  <Eye className="size-4 text-muted-foreground" /> See How It Works
                 </a>
               </div>
 
-              {/* Trust & Architecture Pills */}
-              <div className="mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
-                {[
-                  { icon: ShieldCheck, text: "Official Meta API" },
-                  { icon: Lock, text: "Ban-Safe Jitter Delays" },
-                  { icon: Zap, text: "No Card Required" },
-                ].map(badge => (
-                  <div
-                    key={badge.text}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border"
-                  >
-                    <badge.icon className="size-3.5 text-emerald-500 shrink-0" />
-                    <span className="font-medium">{badge.text}</span>
-                  </div>
-                ))}
+              {/* Clean Technical Spec Strip */}
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" /> Official Meta API
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="size-3.5 text-emerald-600 dark:text-emerald-400" /> Ban-Safe Jitter Delays
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Zap className="size-3.5 text-blue-600 dark:text-blue-400" /> No Card Required
+                </span>
               </div>
             </div>
 
@@ -477,17 +470,17 @@ export default function LandingPage() {
       </section>
 
       {/* ━━━━━ Factual Metrics & Specs Strip ━━━━━ */}
-      <section className="border-y border-border bg-card/60 backdrop-blur-sm">
-        <div className="mx-auto max-w-7xl px-5 sm:px-6 py-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+      <section className="border-y border-border bg-card">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border">
             {[
               { value: "1,000", label: "Free DMs every month", sub: "No credit card required" },
               { value: "₹299/mo", label: "Flat-rate Unlimited Pro", sub: "Zero per-contact fee hikes" },
               { value: "2–5 sec", label: "Real-time webhook delivery", sub: "Edge + QStash queue" },
               { value: "100%", label: "Official Meta Graph API", sub: "Organic jitter & opt-out safe" },
             ].map(stat => (
-              <div key={stat.label} className="space-y-1">
-                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight gradient-text">{stat.value}</p>
+              <div key={stat.label} className="py-7 px-4 lg:px-6 space-y-1">
+                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono text-foreground">{stat.value}</p>
                 <p className="text-sm font-semibold text-foreground">{stat.label}</p>
                 <p className="text-xs text-muted-foreground">{stat.sub}</p>
               </div>
@@ -499,43 +492,44 @@ export default function LandingPage() {
       {/* ━━━━━ Bento Grid Features ━━━━━ */}
       <section id="features" className="py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Built for Growth</p>
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold mb-2">
+              Capabilities
+            </p>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Everything you need to convert Instagram engagement
+              Everything required to convert Instagram comments into pipeline
             </h2>
-            <p className="mt-4 text-muted-foreground">
-              Purpose-built for Reels, posts, and DM keywords—without bloated flowcharts or per-contact pricing penalties.
+            <p className="mt-3 text-muted-foreground text-base">
+              Built specifically for Reels, posts, and DM keywords—without bloated flowcharts or escalating contact taxes.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
             {/* Bento 1 (Large): Comment -> DM + Public Reply */}
-            <div className="md:col-span-4 rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+            <div className="md:col-span-4 rounded-xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <MessageSquare className="size-5" />
+                  <div className="size-9 rounded-lg border border-border bg-secondary flex items-center justify-center text-foreground">
+                    <MessageSquare className="size-4" />
                   </div>
-                  <Link href="/features/comment-to-dm" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
-                    Learn more <ArrowRight className="size-3" />
+                  <Link href="/features/comment-to-dm" className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+                    Explore Comment-to-DM <ArrowRight className="size-3" />
                   </Link>
                 </div>
-                <h3 className="text-xl font-bold tracking-tight">Comment → DM + Auto Public Reply</h3>
-                <p className="mt-2 text-sm text-muted-foreground max-w-xl leading-relaxed">
-                  Trigger on specific keywords or any comment—across all posts or one specific Reel. GiveReply posts a varied public reply and drops your link directly in their inbox.
+                <h3 className="text-lg font-bold tracking-tight">Comment → DM + Auto Public Reply</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground max-w-xl leading-relaxed">
+                  Trigger on specific keywords or any comment—across all posts or one specific Reel. GiveReply posts a varied public reply and delivers your link straight to their inbox.
                 </p>
               </div>
 
-              {/* Mini Visual Flow */}
               <div className="mt-6 grid sm:grid-cols-3 gap-3">
                 {[
-                  { step: "Trigger", title: 'Keyword: "GUIDE"', detail: "Or any comment on Reel" },
-                  { step: "Public Reply", title: '"Sent! Check DMs ✨"', detail: "18+ varied templates" },
-                  { step: "Private DM", title: "Link Delivered", detail: "Instant Graph API send" },
+                  { step: "01 / TRIGGER", title: 'Keyword: "GUIDE"', detail: "Word-boundary or any-comment" },
+                  { step: "02 / REPLY", title: '"Sent! Check DMs ✨"', detail: "18+ varied public replies" },
+                  { step: "03 / DISPATCH", title: "Private DM Sent", detail: "Direct link via Graph API" },
                 ].map(item => (
-                  <div key={item.step} className="rounded-xl border border-border bg-secondary/40 p-3.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">{item.step}</span>
+                  <div key={item.step} className="rounded-lg border border-border bg-background p-3.5">
+                    <span className="text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400">{item.step}</span>
                     <p className="text-xs font-semibold mt-1">{item.title}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">{item.detail}</p>
                   </div>
@@ -544,59 +538,59 @@ export default function LandingPage() {
             </div>
 
             {/* Bento 2: Follower Gate */}
-            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm relative">
+            <div className="md:col-span-2 rounded-xl border border-border bg-card p-6 flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <Shield className="size-5" />
+                  <div className="size-9 rounded-lg border border-border bg-secondary flex items-center justify-center text-foreground">
+                    <Shield className="size-4" />
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-                    <Crown className="size-3" /> PRO
+                  <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2 py-0.5 text-[10px] font-mono font-semibold text-foreground">
+                    <Crown className="size-3 text-blue-600 dark:text-blue-400" /> PRO
                   </span>
                 </div>
                 <h3 className="text-lg font-bold tracking-tight">Follower Gate</h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  Require users to follow your account before receiving your link. Turns viral comments into real followers automatically.
+                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                  Require users to follow before unlocking your link. Turn Reel reach into followers automatically.
                 </p>
               </div>
-              <div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2">
+              <div className="mt-5 rounded-lg border border-border bg-background p-3 space-y-2">
                 <p className="text-[11px] font-semibold flex items-center gap-1.5">
-                  <Lock className="size-3 text-primary" /> Follow @your_brand to unlock
+                  <Lock className="size-3 text-blue-600 dark:text-blue-400" /> Follow @your_brand to unlock
                 </p>
                 <div className="flex gap-1.5">
-                  <span className="flex-1 text-center py-1 rounded-md border border-border bg-card text-[10px] font-medium">Follow</span>
-                  <span className="flex-1 text-center py-1 rounded-md bg-primary text-primary-foreground text-[10px] font-semibold">I Followed! ✅</span>
+                  <span className="flex-1 text-center py-1 rounded border border-border bg-card text-[10px] font-medium">Follow</span>
+                  <span className="flex-1 text-center py-1 rounded bg-blue-600 text-white text-[10px] font-semibold">I Followed! ✅</span>
                 </div>
               </div>
-              <Link href="/features/follower-gate" className="mt-4 text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1">
-                See how Follower Gate works <ArrowRight className="size-3" />
+              <Link href="/features/follower-gate" className="mt-4 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+                See Follower Gate <ArrowRight className="size-3" />
               </Link>
             </div>
 
             {/* Bento 3: Follow-Up Messages */}
-            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+            <div className="md:col-span-2 rounded-xl border border-border bg-card p-6 flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <Clock className="size-5" />
+                  <div className="size-9 rounded-lg border border-border bg-secondary flex items-center justify-center text-foreground">
+                    <Clock className="size-4" />
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-                    <Crown className="size-3" /> PRO
+                  <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2 py-0.5 text-[10px] font-mono font-semibold text-foreground">
+                    <Crown className="size-3 text-blue-600 dark:text-blue-400" /> PRO
                   </span>
                 </div>
                 <h3 className="text-lg font-bold tracking-tight">Follow-Up Sequences</h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  Automatically send timed follow-up DMs (30 mins to 48 hours later) via Upstash QStash to nudge leads who haven&apos;t clicked yet.
+                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                  Schedule delayed follow-up DMs (30m to 48h later) via Upstash QStash with strict deduplication.
                 </p>
               </div>
               <div className="mt-5 space-y-2">
                 {[
-                  { time: "0m", text: "Initial guide & link sent" },
-                  { time: "+1h", text: "Quick check-in reminder" },
-                  { time: "+24h", text: "Special offer follow-up" },
+                  { time: "00:00", text: "Initial guide & link sent" },
+                  { time: "+01:00", text: "Quick check-in reminder" },
+                  { time: "+24:00", text: "Offer follow-up message" },
                 ].map(step => (
-                  <div key={step.time} className="flex items-center gap-2.5 text-xs rounded-lg bg-secondary/50 px-3 py-2 border border-border/60">
-                    <span className="font-mono text-[10px] font-bold text-primary w-8 shrink-0">{step.time}</span>
+                  <div key={step.time} className="flex items-center gap-2.5 text-xs rounded-md bg-background px-3 py-2 border border-border">
+                    <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400 w-11 shrink-0">{step.time}</span>
                     <span className="text-muted-foreground truncate">{step.text}</span>
                   </div>
                 ))}
@@ -604,75 +598,77 @@ export default function LandingPage() {
             </div>
 
             {/* Bento 4: Contact CRM */}
-            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+            <div className="md:col-span-2 rounded-xl border border-border bg-card p-6 flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
               <div>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-4">
-                  <Users className="size-5" />
+                <div className="size-9 rounded-lg border border-border bg-secondary flex items-center justify-center text-foreground mb-4">
+                  <Users className="size-4" />
                 </div>
                 <h3 className="text-lg font-bold tracking-tight">Lead &amp; Contact CRM</h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  Every commenter and DM lead is automatically saved with follower status, interaction count, and email capture—ready for 1-click CSV export.
+                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                  Auto-collect Instagram handles, follower status, interactions, and emails extracted from DMs—export to CSV anytime.
                 </p>
               </div>
-              <div className="mt-5 rounded-xl border border-border bg-secondary/40 p-3 space-y-2">
+              <div className="mt-5 rounded-lg border border-border bg-background p-3 space-y-2">
                 {[
-                  { handle: "@maya.creates", tag: "Follower", color: "text-emerald-500 bg-emerald-500/10" },
-                  { handle: "@rohan_fit", tag: "Lead", color: "text-primary bg-primary/10" },
+                  { handle: "@maya.creates", tag: "Follower", cls: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" },
+                  { handle: "@rohan_fit", tag: "Lead", cls: "text-blue-600 dark:text-blue-400 bg-blue-500/10" },
                 ].map(row => (
                   <div key={row.handle} className="flex items-center justify-between text-xs">
-                    <span className="font-medium">{row.handle}</span>
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${row.color}`}>{row.tag}</span>
+                    <span className="font-mono">{row.handle}</span>
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${row.cls}`}>{row.tag}</span>
                   </div>
                 ))}
-                <div className="pt-1.5 border-t border-border/70 flex items-center justify-between text-[10px] text-muted-foreground">
-                  <span>Auto-captured</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-foreground"><Download className="size-3" /> Export CSV</span>
+                <div className="pt-1.5 border-t border-border flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>Auto-synced</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-foreground"><Download className="size-3" /> CSV Export</span>
                 </div>
               </div>
             </div>
 
             {/* Bento 5: Rate-Safe Delivery */}
-            <div className="md:col-span-2 rounded-2xl border border-border bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/40 transition-all shadow-sm">
+            <div className="md:col-span-2 rounded-xl border border-border bg-card p-6 flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
               <div>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-4">
-                  <ShieldCheck className="size-5" />
+                <div className="size-9 rounded-lg border border-border bg-secondary flex items-center justify-center text-foreground mb-4">
+                  <ShieldCheck className="size-4" />
                 </div>
                 <h3 className="text-lg font-bold tracking-tight">Rate-Safe Queueing</h3>
-                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  Built-in organic jitter delays, Redis sliding-window rate limits, loop protection, and automated STOP/START opt-out compliance.
+                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                  Organic jitter delays, Redis sliding-window rate limits, loop guards, and STOP/START opt-out compliance.
                 </p>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-lg bg-secondary/50 p-2.5 border border-border/60">
-                  <p className="font-bold text-foreground">800–1800ms</p>
-                  <p className="text-muted-foreground text-[10px]">Human jitter delay</p>
+                <div className="rounded-md bg-background p-2.5 border border-border">
+                  <p className="font-mono font-bold text-foreground">800–1800ms</p>
+                  <p className="text-muted-foreground text-[10px]">Organic jitter</p>
                 </div>
-                <div className="rounded-lg bg-secondary/50 p-2.5 border border-border/60">
-                  <p className="font-bold text-foreground">STOP / START</p>
-                  <p className="text-muted-foreground text-[10px]">Meta opt-out ready</p>
+                <div className="rounded-md bg-background p-2.5 border border-border">
+                  <p className="font-mono font-bold text-foreground">STOP / START</p>
+                  <p className="text-muted-foreground text-[10px]">Meta opt-out</p>
                 </div>
               </div>
             </div>
 
             {/* Bento 6 (Full-Width Strip): Free DM Script Generator */}
-            <div className="md:col-span-6 rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-purple-500/5 to-pink-500/10 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="md:col-span-6 rounded-xl border border-border bg-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start sm:items-center gap-4">
-                <div className="size-11 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                  <Wand2 className="size-5" />
+                <div className="size-10 rounded-lg bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center shrink-0">
+                  <Wand2 className="size-4" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Free Tool — No Sign-Up Required</span>
+                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                    Free Tool • No Sign-Up Required
+                  </span>
                   <h3 className="text-base sm:text-lg font-bold">Instagram DM Script Generator</h3>
                   <p className="text-xs sm:text-sm text-muted-foreground">
-                    Generate high-converting DM replies for lead magnets, product launches, and Reel giveaways in seconds.
+                    Generate high-converting DM templates for lead magnets, product launches, and Reel giveaways in seconds.
                   </p>
                 </div>
               </div>
               <Link
                 href="/tools/instagram-dm-script-generator"
-                className="shrink-0 inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-card border border-border text-sm font-semibold hover:bg-secondary transition-colors w-fit"
+                className="shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-border bg-background text-sm font-semibold hover:bg-secondary transition-colors w-fit"
               >
-                Try Script Generator <ArrowRight className="size-4 text-primary" />
+                Open Script Generator <ArrowRight className="size-4" />
               </Link>
             </div>
           </div>
@@ -680,21 +676,23 @@ export default function LandingPage() {
       </section>
 
       {/* ━━━━━ Before vs After Workflow Comparison ━━━━━ */}
-      <section className="py-20 bg-card/40 border-y border-border">
+      <section className="py-20 bg-card border-y border-border">
         <div className="mx-auto max-w-7xl px-5 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Why Comment-to-DM Wins</p>
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold mb-2">
+              Why Comment-to-DM Wins
+            </p>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Stop losing traffic to &ldquo;Link in Bio&rdquo; drop-off</h2>
             <p className="mt-3 text-muted-foreground text-sm sm:text-base">
-              Keep viewers inside Instagram where intent is highest—and boost post reach with every comment.
+              Keep viewers inside Instagram where intent is highest—while comment velocity boosts Reel reach.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-6">
             {/* Old Way */}
-            <div className="rounded-2xl border border-border bg-background/60 p-6 sm:p-8">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 text-destructive px-3 py-1 text-xs font-semibold mb-4">
-                <XCircle className="size-3.5" /> The Old Manual / Bio-Link Way
+            <div className="rounded-xl border border-border bg-background p-6 sm:p-8">
+              <div className="inline-flex items-center gap-1.5 rounded border border-border bg-secondary px-2.5 py-1 text-xs font-mono font-semibold text-muted-foreground mb-4">
+                <XCircle className="size-3.5 text-destructive" /> OLD WAY: BIO LINKS &amp; MANUAL DMS
               </div>
               <h3 className="text-lg font-bold mb-4">5 steps of friction = lost clicks</h3>
               <ul className="space-y-3 text-sm text-muted-foreground">
@@ -706,7 +704,7 @@ export default function LandingPage() {
                   "Zero automated follow-ups or follower verification",
                 ].map(item => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <XCircle className="size-4 text-destructive/70 shrink-0 mt-0.5" />
+                    <XCircle className="size-4 text-destructive/75 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -714,9 +712,9 @@ export default function LandingPage() {
             </div>
 
             {/* GiveReply Way */}
-            <div className="rounded-2xl border-2 border-primary/50 bg-card p-6 sm:p-8 glow-primary">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-500 px-3 py-1 text-xs font-semibold mb-4">
-                <CheckCircle2 className="size-3.5" /> The GiveReply Autopilot Way
+            <div className="rounded-xl border-2 border-zinc-950 dark:border-zinc-100 bg-background p-6 sm:p-8">
+              <div className="inline-flex items-center gap-1.5 rounded bg-blue-600 text-white px-2.5 py-1 text-xs font-mono font-semibold mb-4">
+                <CheckCircle2 className="size-3.5" /> GIVEREPLY: AUTOPILOT FLOW
               </div>
               <h3 className="text-lg font-bold mb-4">1 comment → instant DM in 2 seconds</h3>
               <ul className="space-y-3 text-sm text-foreground">
@@ -728,16 +726,16 @@ export default function LandingPage() {
                   "Leads save to your CRM & receive timed follow-ups on autopilot",
                 ].map(item => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
-              <div className="mt-6 pt-5 border-t border-border flex flex-wrap gap-4 text-xs font-semibold">
-                <Link href="/compare/linktree" className="text-primary hover:underline inline-flex items-center gap-1">
+              <div className="mt-6 pt-5 border-t border-border flex flex-wrap gap-5 text-xs font-semibold">
+                <Link href="/compare/linktree" className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
                   GiveReply vs Linktree <ArrowRight className="size-3" />
                 </Link>
-                <Link href="/compare/manychat" className="text-primary hover:underline inline-flex items-center gap-1">
+                <Link href="/compare/manychat" className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
                   GiveReply vs ManyChat <ArrowRight className="size-3" />
                 </Link>
               </div>
@@ -749,26 +747,26 @@ export default function LandingPage() {
       {/* ━━━━━ How It Works ━━━━━ */}
       <section id="how-it-works" className="py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-5 sm:px-6">
-          <div className="text-center mb-16">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Simple 2-Minute Setup</p>
+          <div className="max-w-2xl mb-14">
+            <p className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold mb-2">
+              2-Minute Setup
+            </p>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">How GiveReply Works</h2>
-            <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
+            <p className="mt-3 text-muted-foreground">
               Go from sign-up to automated Reel DMs in three steps—no complex flow builders or coding required.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6 relative">
+          <div className="grid md:grid-cols-3 gap-5">
             {[
               { step: "01", icon: UserPlus, title: "Connect Instagram", desc: "Link your Instagram Business or Creator account via official Meta Business OAuth in under 30 seconds." },
               { step: "02", icon: Zap, title: "Set Keyword or Any Comment", desc: "Pick a specific post or all posts, choose your trigger keyword (e.g., \"LINK\"), and preview your DM live." },
               { step: "03", icon: Send, title: "Deliver DMs on Autopilot", desc: "GiveReply replies publicly to the comment, sends the DM instantly, and captures every lead in your CRM." },
             ].map(item => (
-              <div key={item.step} className="rounded-2xl border border-border bg-card p-8 relative group hover:border-primary/40 transition-all shadow-sm">
-                <span className="absolute top-6 right-6 text-5xl font-black text-muted-foreground/10 group-hover:text-primary/15 transition-colors">
-                  {item.step}
-                </span>
-                <div className="size-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                  <item.icon className="size-6" />
+              <div key={item.step} className="rounded-xl border border-border bg-card p-7 relative hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
+                <span className="font-mono text-xs font-bold text-muted-foreground">STEP {item.step}</span>
+                <div className="size-10 rounded-lg border border-border bg-secondary flex items-center justify-center my-4 text-foreground">
+                  <item.icon className="size-5" />
                 </div>
                 <h3 className="text-lg font-bold mb-2">{item.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
@@ -777,19 +775,19 @@ export default function LandingPage() {
           </div>
 
           {/* Built For Audience Grid */}
-          <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { icon: Sparkles, title: "Content Creators", badge: "Grow & Monetize", desc: "Deliver templates, freebies, YouTube links, and affiliate picks straight from Reels." },
+              { icon: Sparkles, title: "Content Creators", badge: "Monetize", desc: "Deliver templates, freebies, YouTube links, and affiliate picks straight from Reels." },
               { icon: GraduationCap, title: "Coaches & Educators", badge: "Book Calls", desc: "Send lead magnets, course previews, and calendar links while viewers are engaged." },
-              { icon: ShoppingBag, title: "E-Commerce & DTC", badge: "Convert Buyers", desc: "Drop discount codes and product checkout links right when buyer intent peaks." },
-              { icon: Briefcase, title: "Agencies & Brands", badge: "Scale Cleanly", desc: "Manage multiple Instagram accounts with predictable flat-rate billing." },
+              { icon: ShoppingBag, title: "E-Commerce & DTC", badge: "Convert", desc: "Drop discount codes and product checkout links right when buyer intent peaks." },
+              { icon: Briefcase, title: "Agencies & Brands", badge: "Flat Rate", desc: "Manage multiple Instagram accounts with predictable flat-rate billing." },
             ].map(audience => (
-              <div key={audience.title} className="rounded-xl border border-border bg-card/60 p-5 hover:border-primary/40 transition-all">
+              <div key={audience.title} className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="size-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                  <div className="size-8 rounded-md border border-border bg-secondary flex items-center justify-center text-foreground">
                     <audience.icon className="size-4" />
                   </div>
-                  <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-secondary text-muted-foreground">
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded border border-border text-muted-foreground">
                     {audience.badge}
                   </span>
                 </div>
@@ -802,24 +800,26 @@ export default function LandingPage() {
       </section>
 
       {/* ━━━━━ Pricing ━━━━━ */}
-      <section id="pricing" className="py-20 lg:py-28 bg-card/30 border-t border-border">
+      <section id="pricing" className="py-20 lg:py-28 bg-card border-t border-border">
         <div className="mx-auto max-w-7xl px-5 sm:px-6">
           <div className="text-center mb-14">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">Simple Flat-Rate Pricing</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Start free. Scale without contact taxes.</h2>
-            <p className="mt-4 text-muted-foreground max-w-xl mx-auto">
+            <p className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold mb-2">
+              Transparent Pricing
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Start free. No per-contact taxes.</h2>
+            <p className="mt-3 text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
               Unlike tools that hike your bill when your follower count grows, GiveReply Pro stays a flat ₹299/month.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-7 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {/* Free Plan */}
-            <div className="rounded-2xl border border-border p-8 bg-card flex flex-col justify-between shadow-sm">
+            <div className="rounded-xl border border-border p-7 sm:p-8 bg-background flex flex-col justify-between">
               <div>
                 <h3 className="text-lg font-bold">Free</h3>
-                <p className="text-sm text-muted-foreground mt-1">Perfect for getting started</p>
+                <p className="text-sm text-muted-foreground mt-1">Everything to launch your first automation</p>
                 <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold tracking-tight">₹0</span>
+                  <span className="text-4xl font-extrabold font-mono tracking-tight">₹0</span>
                   <span className="text-muted-foreground text-sm">/month</span>
                 </div>
                 <ul className="mt-7 space-y-3">
@@ -832,7 +832,7 @@ export default function LandingPage() {
                     "Real-Time Dashboard Analytics",
                   ].map(item => (
                     <li key={item} className="flex items-start gap-3 text-sm">
-                      <Check className="size-4 text-primary mt-0.5 shrink-0" />
+                      <Check className="size-4 text-foreground mt-0.5 shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -840,53 +840,50 @@ export default function LandingPage() {
               </div>
               <Link
                 href="/signup"
-                className="mt-8 w-full inline-flex items-center justify-center h-11 rounded-xl border border-border text-sm font-semibold hover:bg-secondary transition-colors"
+                className="mt-8 w-full inline-flex items-center justify-center h-11 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors"
               >
                 Get Started Free
               </Link>
             </div>
 
             {/* Pro Plan */}
-            <div className="rounded-2xl border-2 border-primary p-8 bg-card relative glow-primary flex flex-col justify-between shadow-lg">
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1 text-xs font-semibold text-primary-foreground shadow-sm">
-                <Star className="size-3" /> MOST POPULAR
+            <div className="rounded-xl border-2 border-zinc-950 dark:border-zinc-100 p-7 sm:p-8 bg-background relative flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold">Pro</h3>
+                <span className="rounded bg-blue-600 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-white">
+                  UNLIMITED DMS
+                </span>
               </div>
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold">Pro</h3>
-                  <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">Unlimited DMs</span>
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">For serious creators &amp; businesses</p>
-                <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold tracking-tight">₹299</span>
-                  <span className="text-muted-foreground text-sm">/month</span>
-                </div>
-                <ul className="mt-7 space-y-3">
-                  {[
-                    "2 Instagram Accounts",
-                    "Unlimited DMs per month",
-                    "Everything in Free",
-                    "Follower Gate — require follow before DM",
-                    "Follow-Up Messages — automated sequences",
-                    "Priority Support",
-                    "No GiveReply branding",
-                  ].map(item => (
-                    <li key={item} className="flex items-start gap-3 text-sm">
-                      <Check className="size-4 text-primary mt-0.5 shrink-0" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+              <p className="text-sm text-muted-foreground mt-1">For creators &amp; businesses scaling Reels</p>
+              <div className="mt-6 flex items-baseline gap-1">
+                <span className="text-4xl font-extrabold font-mono tracking-tight">₹299</span>
+                <span className="text-muted-foreground text-sm">/month</span>
               </div>
+              <ul className="mt-7 space-y-3">
+                {[
+                  "2 Instagram Accounts",
+                  "Unlimited DMs per month",
+                  "Everything in Free",
+                  "Follower Gate — require follow before DM",
+                  "Follow-Up Messages — automated sequences",
+                  "Priority Support",
+                  "No GiveReply branding",
+                ].map(item => (
+                  <li key={item} className="flex items-start gap-3 text-sm">
+                    <Check className="size-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
               <div className="mt-8 space-y-2.5">
                 <Link
                   href="/signup"
-                  className="w-full inline-flex items-center justify-center h-11 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all glow-primary-hover"
+                  className="w-full inline-flex items-center justify-center h-11 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-sm font-semibold transition-colors"
                 >
                   Upgrade to Pro <ArrowRight className="size-4 ml-1.5" />
                 </Link>
                 <p className="text-center text-[11px] text-muted-foreground">
-                  Cancel anytime • Secure checkout via Dodo Payments
+                  Cancel anytime • Secure billing via Dodo Payments
                 </p>
               </div>
             </div>
@@ -897,8 +894,8 @@ export default function LandingPage() {
       {/* ━━━━━ FAQ ━━━━━ */}
       <section id="faq" className="py-20 lg:py-28 border-t border-border">
         <div className="mx-auto max-w-3xl px-5 sm:px-6">
-          <div className="text-center mb-12">
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">FAQ</p>
+          <div className="mb-10">
+            <p className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold mb-2">FAQ</p>
             <h2 className="text-3xl font-bold tracking-tight">Frequently Asked Questions</h2>
           </div>
           <div className="space-y-3">
@@ -914,29 +911,29 @@ export default function LandingPage() {
       </section>
 
       {/* ━━━━━ CTA ━━━━━ */}
-      <section className="py-20 lg:py-28 relative overflow-hidden border-t border-border">
-        <div className="absolute inset-0 bg-grid" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-primary/15 rounded-full blur-[140px] pointer-events-none" />
-        <div className="relative mx-auto max-w-3xl px-5 sm:px-6 text-center">
-          <div className="rounded-3xl border border-border bg-card/90 backdrop-blur-xl p-8 sm:p-14 shadow-xl">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Ready to automate your <span className="gradient-text">Instagram DMs</span>?
-            </h2>
-            <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-xl mx-auto">
-              Turn comments into leads and followers 24/7. Start with 1,000 free DMs/month—upgrade only when you&apos;re ready.
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row gap-3.5 justify-center">
+      <section className="py-20 lg:py-24 border-t border-border bg-card">
+        <div className="mx-auto max-w-4xl px-5 sm:px-6">
+          <div className="rounded-xl border border-border bg-background p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Ready to automate your Instagram DMs?
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-lg">
+                Start with 1,000 free DMs/month. Connect your Instagram account in 30 seconds.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Link
                 href="/signup"
-                className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary animate-pulse-glow"
+                className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold text-sm transition-colors"
               >
                 Get Started Free <ArrowRight className="size-4" />
               </Link>
               <Link
                 href="/tools/instagram-dm-script-generator"
-                className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border bg-background text-sm font-semibold hover:bg-secondary transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-secondary transition-colors"
               >
-                Try Free DM Script Generator
+                Script Generator
               </Link>
             </div>
           </div>
@@ -944,19 +941,19 @@ export default function LandingPage() {
       </section>
 
       {/* ━━━━━ Footer ━━━━━ */}
-      <footer className="border-t border-border py-14 bg-card/30">
+      <footer className="border-t border-border py-14 bg-background">
         <div className="mx-auto max-w-7xl px-5 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
             <div className="col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
-                <Logo className="size-8" />
-                <span className="text-lg font-bold">GiveReply</span>
+                <Logo className="size-7" />
+                <span className="text-base font-bold">GiveReply</span>
               </div>
               <p className="text-sm text-muted-foreground max-w-sm leading-relaxed mb-4">
-                The simplest Instagram DM automation tool for creators and businesses. Turn comments into conversations — on autopilot.
+                Simple, reliable Instagram DM automation for creators and businesses. Turn comments into conversations on autopilot.
               </p>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary border border-border text-xs text-muted-foreground">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-border bg-card text-xs font-mono text-muted-foreground">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
                 Official Meta Graph API
               </div>
             </div>
