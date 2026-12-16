@@ -144,7 +144,7 @@ function InteractiveHeroDemo() {
               </div>
 
               {/* Crisp Dark Editorial Reel Card */}
-              <div className="rounded-lg bg-zinc-950 text-zinc-50 border border-zinc-800 p-3.5 mb-3 relative">
+              <div className="rounded-lg bg-zinc-900 text-zinc-50 border border-zinc-700/80 p-3.5 mb-3 relative">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Rule Active</span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-zinc-300 font-mono">

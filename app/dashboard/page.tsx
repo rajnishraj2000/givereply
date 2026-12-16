@@ -226,7 +226,7 @@ export default function DashboardPage() {
 
           {/* Upgrade CTA */}
           {data.user?.plan === "free" && (
-            <section className="rounded-xl border border-zinc-900 dark:border-zinc-700 bg-zinc-950 text-white p-5">
+            <section className="rounded-xl border border-zinc-800 dark:border-border bg-zinc-900 dark:bg-secondary text-white p-5">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <Crown className="size-4 text-blue-400" />
