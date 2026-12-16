@@ -226,16 +226,21 @@ export default function DashboardPage() {
 
           {/* Upgrade CTA */}
           {data.user?.plan === "free" && (
-            <section className="rounded-xl bg-gradient-to-br from-primary to-pink-600 p-5 text-white">
-              <div className="flex items-center gap-2 mb-2">
-                <Crown className="size-4" />
-                <h2 className="text-sm font-semibold">Upgrade to Pro</h2>
+            <section className="rounded-xl border border-zinc-900 dark:border-zinc-700 bg-zinc-950 text-white p-5">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <Crown className="size-4 text-blue-400" />
+                  <h2 className="text-sm font-semibold">Upgrade to Pro</h2>
+                </div>
+                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-300">
+                  Save 20% yearly
+                </span>
               </div>
-              <p className="text-xs leading-5 text-white/75 mb-4">
+              <p className="text-xs leading-5 text-zinc-300 mb-4">
                 Get unlimited DMs, follower gates, follow-up messages, and remove branding.
               </p>
-              <Link href="/dashboard/billing" className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                ₹299/month <ArrowRight className="size-3.5" />
+              <Link href="/dashboard/billing" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400 hover:text-blue-300">
+                $5/month or $48/year <ArrowRight className="size-3.5" />
               </Link>
             </section>
           )}

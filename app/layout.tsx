@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     "comment to dm",
     "instagram auto reply",
     "manychat alternative",
-    "manychat alternative",
+    "instagram comment to dm",
     "instagram automation tool",
     "instagram growth",
     "instagram comment automation",

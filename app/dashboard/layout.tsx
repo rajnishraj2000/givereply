@@ -71,16 +71,21 @@ function Sidebar({ user, collapsed, onToggle }: SidebarProps) {
 
       {/* Upgrade card */}
       {!collapsed && user?.plan === "free" && (
-        <div className="mx-3 mb-4 rounded-xl bg-gradient-to-br from-primary/20 to-pink-600/10 border border-primary/20 p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Crown className="size-4 text-primary" />
-            <span className="text-xs font-semibold text-primary">Upgrade to Pro</span>
+        <div className="mx-3 mb-4 rounded-xl bg-card border border-border p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-1.5">
+              <Crown className="size-4 text-blue-600 dark:text-blue-400" />
+              <span className="text-xs font-semibold text-foreground">Upgrade to Pro</span>
+            </div>
+            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-700 dark:text-emerald-400">
+              -20% YR
+            </span>
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed mb-3">
-            Get unlimited DMs, follower gates, and follow-up messages.
+            Unlimited DMs, follower gates &amp; follow-up sequences.
           </p>
-          <Link href="/dashboard/billing" className="inline-flex items-center justify-center w-full h-8 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-all">
-            ₹299/month
+          <Link href="/dashboard/billing" className="inline-flex items-center justify-center w-full h-8 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs font-semibold transition-colors">
+            $5/mo or $48/yr
           </Link>
         </div>
       )}
@@ -88,7 +93,7 @@ function Sidebar({ user, collapsed, onToggle }: SidebarProps) {
       {/* User */}
       <div className="border-t border-sidebar-border p-3">
         <div className={`flex items-center gap-3 ${collapsed ? "justify-center" : ""}`}>
-          <div className="size-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-xs font-bold shrink-0">
+          <div className="size-8 rounded-full bg-zinc-950 dark:bg-zinc-100 flex items-center justify-center text-white dark:text-zinc-950 text-xs font-bold shrink-0">
             {(user?.name || user?.email || "U").charAt(0).toUpperCase()}
           </div>
           {!collapsed && (

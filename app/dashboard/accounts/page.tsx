@@ -174,7 +174,7 @@ export default function AccountsPage() {
               Free plan allows {plan.maxAccounts} account. Upgrade to Pro for {getPlanConfig("pro").maxAccounts} accounts.
             </p>
             <Link href="/dashboard/billing" className="mt-4 inline-flex h-8 items-center px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90">
-              Upgrade — ₹299/mo
+              Upgrade — $5/mo ($48/yr)
             </Link>
           </div>
         )}

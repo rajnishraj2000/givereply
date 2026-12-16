@@ -1,15 +1,28 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { PLANS } from "@/lib/plans"
+import {
+  getDodoBaseUrl,
+  getDodoProProductIds,
+  isConfiguredEnvValue,
+  parseBillingInterval,
+} from "@/lib/dodo"
 
 export const runtime = 'edge'
 
-// POST: Create Dodo Payments subscription checkout session for Pro plan
-export async function POST() {
+// POST: Create Dodo Payments subscription checkout session for Pro plan (monthly or yearly)
+export async function POST(req: Request) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+    let body: Record<string, unknown> = {}
+    try {
+      body = await req.json()
+    } catch {
+      // Allow empty POST body (defaults to monthly)
+    }
+    const interval = parseBillingInterval(body?.interval)
 
     // Prevent already-Pro users from creating duplicate subscriptions
     const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
@@ -32,51 +45,58 @@ export async function POST() {
     }
 
     const apiKey = process.env.DODO_PAYMENTS_API_KEY
-    const productId = process.env.DODO_PAYMENTS_PRODUCT_ID_PRO
+    const { monthlyProductId, yearlyProductId } = getDodoProProductIds()
+    const productId = interval === "yearly" ? yearlyProductId : monthlyProductId
     const returnUrl = process.env.DODO_PAYMENTS_RETURN_URL || process.env.NEXT_PUBLIC_APP_URL + "/dashboard/billing"
-    const environment = process.env.DODO_PAYMENTS_ENVIRONMENT || "test_mode"
 
-    if (!apiKey || !productId) {
-      return NextResponse.json({ error: "Dodo Payments not configured" }, { status: 500 })
+    if (!isConfiguredEnvValue(apiKey)) {
+      return NextResponse.json({ error: "Dodo Payments API key not configured" }, { status: 500 })
     }
 
-    const baseUrl = environment === "live_mode"
-      ? "https://api.dodopayments.com"
-      : "https://test.dodopayments.com"
+    if (!productId) {
+      return NextResponse.json(
+        {
+          error:
+            interval === "yearly"
+              ? "Yearly Pro plan (DODO_PAYMENTS_PRODUCT_ID_PRO_YEARLY) is not configured"
+              : "Monthly Pro plan product ID is not configured",
+        },
+        { status: 500 }
+      )
+    }
+
+    const baseUrl = getDodoBaseUrl()
 
     // Create a subscription checkout session via Dodo Payments API
-    const checkoutRes = await fetch(`${baseUrl}/subscriptions`, {
+    const checkoutRes = await fetch(`${baseUrl}/checkouts`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        billing: {
-          city: "",
-          country: "IN",
-          state: "",
-          street: "",
-          zipcode: "",
-        },
+        product_cart: [
+          {
+            product_id: productId,
+            quantity: 1,
+          },
+        ],
         customer: {
           email: user.email || "",
           name: user.user_metadata?.name || user.email || "",
         },
-        product_id: productId,
-        quantity: 1,
-        payment_link: true,
         return_url: returnUrl,
         metadata: {
           user_id: user.id,
           plan: "pro",
+          billing_interval: interval,
         },
       }),
     })
 
     const checkoutData = await checkoutRes.json()
 
-    if (!checkoutRes.ok) {
+    if (!checkoutRes.ok || !checkoutData.checkout_url) {
       console.error("[billing] Dodo Payments error:", checkoutData)
       return NextResponse.json(
         { error: checkoutData.message || "Failed to create checkout session" },
@@ -85,8 +105,8 @@ export async function POST() {
     }
 
     return NextResponse.json({
-      checkout_url: checkoutData.payment_link,
-      subscription_id: checkoutData.subscription_id,
+      checkout_url: checkoutData.checkout_url,
+      session_id: checkoutData.session_id,
     })
   } catch (error) {
     console.error("[billing] Create checkout error:", error)

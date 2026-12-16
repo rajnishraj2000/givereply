@@ -62,18 +62,27 @@ export function SoftwareApplicationSchema() {
         "@type": "Offer",
         name: "Free Plan",
         price: "0",
-        priceCurrency: "INR",
+        priceCurrency: "USD",
         description:
           "1 Instagram account, 1,000 automated DMs per month, comment-to-DM triggers, direct message triggers, lead CRM, and public comment auto-replies.",
       },
       {
         "@type": "Offer",
-        name: "Pro Plan",
-        price: "299",
-        priceCurrency: "INR",
+        name: "Pro Monthly Plan",
+        price: "5",
+        priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         description:
-          "2 Instagram accounts, unlimited automated DMs, follower gate (require follow to unlock link), automated follow-up sequences, priority support, and 100% white-label (no GiveReply branding).",
+          "Billed monthly: 2 Instagram accounts, unlimited automated DMs, follower gate (require follow to unlock link), automated follow-up sequences, priority support, and 100% white-label (no GiveReply branding).",
+      },
+      {
+        "@type": "Offer",
+        name: "Pro Yearly Plan (20% Off)",
+        price: "48",
+        priceCurrency: "USD",
+        priceValidUntil: "2027-12-31",
+        description:
+          "Billed annually ($4/month equivalent — Save 20%): 2 Instagram accounts, unlimited automated DMs, follower gate, automated follow-up sequences, priority support, and 100% white-label.",
       },
     ],
     featureList: [
@@ -83,7 +92,7 @@ export function SoftwareApplicationSchema() {
       "Automatic Lead & Contact CRM with CSV export",
       "Organic Human Jitter Delays (Meta ban protection)",
       "Automated Public Comment Replies",
-      "UPI, GPay, Cards & Net Banking support",
+      "Global cards, Apple Pay & Google Pay support via Dodo Payments",
     ],
   }
 
@@ -161,7 +170,7 @@ export function FAQPageSchema() {
         name: "Is GiveReply a good alternative to ManyChat?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Yes, GiveReply is the leading creator-friendly alternative to ManyChat. Unlike ManyChat which charges escalating fees as your contact list grows ($15 to $145+/mo), GiveReply offers flat-rate pricing of ₹299/month (~$3.60 USD) for Unlimited DMs and 1,000 free DMs every month.",
+          text: "Yes, GiveReply is a creator-friendly alternative to ManyChat. Unlike ManyChat which charges escalating fees as your contact list grows ($15 to $145+/mo), GiveReply offers flat-rate pricing of $5/month (or $48/year — $4/mo) for Unlimited DMs and 1,000 free DMs every month.",
         },
       },
       {
@@ -185,7 +194,7 @@ export function FAQPageSchema() {
         name: "How much does GiveReply cost?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "GiveReply offers a Free Forever plan with 1,000 automated DMs per month and 1 Instagram account. The Pro plan is ₹299/month (~$3.60 USD) with 2 Instagram accounts, unlimited DMs, follower gates, and automated follow-up sequences.",
+          text: "GiveReply offers a Free Forever plan with 1,000 automated DMs per month and 1 Instagram account. The Pro plan is $5/month or $48/year ($4/mo, 20% off) with 2 Instagram accounts, unlimited DMs, follower gates, and automated follow-up sequences.",
         },
       },
     ],

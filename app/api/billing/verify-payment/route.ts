@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { supabaseAdmin } from "@/lib/supabase/admin"
-import { PLANS } from "@/lib/plans"
+import {
+  extractSubscriptionPeriodAndAmount,
+  getDodoBaseUrl,
+  getDodoProProductIds,
+  isConfiguredEnvValue,
+} from "@/lib/dodo"
 
 export const runtime = 'edge'
 
@@ -14,7 +19,7 @@ export async function POST(req: Request) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
     const body = await req.json()
-    const { subscription_id } = body
+    const { subscription_id, payment_id } = body
 
     if (!subscription_id || typeof subscription_id !== "string") {
       return NextResponse.json(
@@ -24,15 +29,11 @@ export async function POST(req: Request) {
     }
 
     const apiKey = process.env.DODO_PAYMENTS_API_KEY
-    const environment = process.env.DODO_PAYMENTS_ENVIRONMENT || "test_mode"
-
-    if (!apiKey) {
+    if (!isConfiguredEnvValue(apiKey)) {
       return NextResponse.json({ error: "Dodo Payments not configured" }, { status: 500 })
     }
 
-    const baseUrl = environment === "live_mode"
-      ? "https://api.dodopayments.com"
-      : "https://test.dodopayments.com"
+    const baseUrl = getDodoBaseUrl()
 
     // Fetch subscription details from Dodo Payments API
     const subRes = await fetch(`${baseUrl}/subscriptions/${subscription_id}`, {
@@ -64,6 +65,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "User mismatch" }, { status: 403 })
     }
 
+    // Verify the subscription belongs to a configured Pro product (monthly or yearly) when set
+    const { monthlyProductId, yearlyProductId } = getDodoProProductIds()
+    const allowedProductIds = [monthlyProductId, yearlyProductId].filter(Boolean) as string[]
+    if (
+      allowedProductIds.length > 0 &&
+      subData.product_id &&
+      !allowedProductIds.includes(subData.product_id)
+    ) {
+      console.error(`[billing] Product mismatch: expected one of=${allowedProductIds.join(",")}, got=${subData.product_id}`)
+      return NextResponse.json({ error: "Product mismatch" }, { status: 400 })
+    }
+
     // Idempotency — check if this subscription was already processed
     const { data: existingSub } = await supabaseAdmin
       .from("subscriptions")
@@ -76,11 +89,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, message: "Subscription already processed" })
     }
 
+    const { amount, currency, currentPeriodStart, currentPeriodEnd } =
+      extractSubscriptionPeriodAndAmount(subData)
+    const customerId = typeof subData.customer?.customer_id === "string" ? subData.customer.customer_id : null
+
     // Activate Pro plan
     const { error: userError } = await supabaseAdmin.from("users").upsert({
       id: user.id,
       email: user.email,
       plan: "pro",
+      ...(customerId ? { dodo_customer_id: customerId } : {}),
       updated_at: new Date().toISOString(),
     })
     if (userError) console.error("[billing] Failed to update user plan:", userError)
@@ -89,13 +107,13 @@ export async function POST(req: Request) {
     const { error: subError } = await supabaseAdmin.from("subscriptions").insert({
       user_id: user.id,
       dodo_subscription_id: subscription_id,
-      dodo_payment_id: subData.payment_id || null,
+      dodo_payment_id: subData.payment_id || (typeof payment_id === "string" ? payment_id : null),
       plan: "pro",
       status: "active",
-      amount: PLANS.pro.price,
-      currency: "INR",
-      current_period_start: new Date().toISOString(),
-      current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      amount,
+      currency,
+      current_period_start: currentPeriodStart,
+      current_period_end: currentPeriodEnd,
     })
     if (subError) console.error("[billing] Failed to insert subscription:", subError)
 

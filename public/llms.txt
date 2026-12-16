@@ -28,8 +28,9 @@ GiveReply automates the "comment-to-DM" workflow on Instagram:
 
 ## Pricing
 
-- **Free Plan**: ₹0/month ($0) — 1 Instagram account, 1,000 DMs/month, full comment-to-DM automation, contact CRM
-- **Pro Plan**: ₹299/month (~$3.60 USD) — 2 Instagram accounts, unlimited DMs, follower gate, follow-up messages, priority support, no branding
+- **Free Plan**: $0/month — 1 Instagram account, 1,000 DMs/month, full comment-to-DM automation, contact CRM
+- **Pro Monthly**: $5/month — 2 Instagram accounts, unlimited DMs, follower gate, follow-up messages, priority support, no branding
+- **Pro Yearly**: $48/year ($4/month, 20% discount) — Same unlimited Pro features with $12/year annual savings
 
 ## Comparisons
 

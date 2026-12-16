@@ -1,9 +1,15 @@
+export type BillingInterval = "monthly" | "yearly"
+
 // Plan definitions and limit enforcement
 export interface PlanConfig {
   name: string
   displayName: string
-  price: number
+  price: number             // Monthly USD price
+  yearlyPrice: number       // Annual USD price (billed once per year)
+  yearlyMonthlyEquivalent: number
+  yearlyDiscountPercent: number
   currency: string
+  currencySymbol: string
   maxAccounts: number
   dmLimit: number           // 0 = unlimited
   hasFollowGate: boolean
@@ -16,7 +22,11 @@ export const PLANS: Record<string, PlanConfig> = {
     name: "free",
     displayName: "Free",
     price: 0,
-    currency: "INR",
+    yearlyPrice: 0,
+    yearlyMonthlyEquivalent: 0,
+    yearlyDiscountPercent: 0,
+    currency: "USD",
+    currencySymbol: "$",
     maxAccounts: 1,
     dmLimit: 1000,
     hasFollowGate: false,
@@ -26,8 +36,12 @@ export const PLANS: Record<string, PlanConfig> = {
   pro: {
     name: "pro",
     displayName: "Pro",
-    price: 299,
-    currency: "INR",
+    price: 5,
+    yearlyPrice: 48,
+    yearlyMonthlyEquivalent: 4,
+    yearlyDiscountPercent: 20,
+    currency: "USD",
+    currencySymbol: "$",
     maxAccounts: 2,
     dmLimit: 0, // unlimited
     hasFollowGate: true,

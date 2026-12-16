@@ -390,7 +390,7 @@ export default function NewAutomationPage() {
                 <div className="text-center">
                   <Crown className="size-6 text-primary mx-auto mb-2" />
                   <p className="text-sm font-semibold">Pro Feature</p>
-                  <p className="text-xs text-muted-foreground mt-1">Upgrade to ₹299/mo to unlock follow gates</p>
+                  <p className="text-xs text-muted-foreground mt-1">Upgrade to Pro ($5/mo or $48/yr) to unlock follow gates</p>
                   <Link href="/dashboard/billing" className="mt-3 inline-flex h-8 items-center px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Upgrade</Link>
                 </div>
               </div>
@@ -420,7 +420,7 @@ export default function NewAutomationPage() {
                 <div className="text-center">
                   <Crown className="size-6 text-primary mx-auto mb-2" />
                   <p className="text-sm font-semibold">Pro Feature</p>
-                  <p className="text-xs text-muted-foreground mt-1">Upgrade to ₹299/mo to unlock follow-up messages</p>
+                  <p className="text-xs text-muted-foreground mt-1">Upgrade to Pro ($5/mo or $48/yr) to unlock follow-up messages</p>
                   <Link href="/dashboard/billing" className="mt-3 inline-flex h-8 items-center px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Upgrade</Link>
                 </div>
               </div>

@@ -70,7 +70,7 @@ export default function CommentToDmFeaturePage() {
     },
     {
       q: "How many DMs can I send for free?",
-      a: "GiveReply gives you 1,000 automated DMs every single month on the Free Plan. When your audience scales, our Pro plan is just ₹299/mo for Unlimited DMs.",
+      a: "GiveReply gives you 1,000 automated DMs every single month on the Free Plan. When your audience scales, our Pro plan is just $5/month (or $48/year — $4/mo) for Unlimited DMs.",
     },
   ]
 

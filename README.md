@@ -20,8 +20,8 @@ Built with **Next.js 16 (App Router)**, **Supabase**, **Upstash (QStash + Redis)
 - **Contact CRM & CSV Export**: Captures Instagram usernames, interaction counts, follower status, and emails extracted from DMs, with search, pagination, and one-click CSV export.
 - **Multi-Account Instagram Workspaces**: Native Instagram Business Login OAuth (`instagram_business_basic`, `instagram_business_manage_comments`, `instagram_business_manage_messages`) with automatic webhook subscription.
 - **Subscription Billing (Dodo Payments)**:
-  - **Free Plan (`₹0/month`)**: 1 Instagram account, 1,000 DMs/month, Comment → DM automation, Contact CRM, `"— Powered by GiveReply"` DM footer.
-  - **Pro Plan (`₹299/month`)**: 2 Instagram accounts, unlimited DMs, Follower Gate, Follow-Up Messages, branding removed.
+  - **Free Plan (`$0/month`)**: 1 Instagram account, 1,000 DMs/month, Comment → DM automation, Contact CRM, `"— Powered by GiveReply"` DM footer.
+  - **Pro Plan (`$5/month` or `$48/year` — `$4/mo`, 20% off)**: 2 Instagram accounts, unlimited DMs, Follower Gate, Follow-Up Messages, branding removed.
 - **Public Marketing & Free Tool Pages**: Landing page, feature deep-dives (`/features/comment-to-dm`, `/features/follower-gate`), comparisons (`/compare/manychat`, `/compare/linktree`), a free DM Script Generator (`/tools/instagram-dm-script-generator`), legal pages, `sitemap.xml`, `robots.txt`, and `llms.txt` / `llms-full.txt`.
 
 ---
@@ -57,11 +57,11 @@ Built with **Next.js 16 (App Router)**, **Supabase**, **Upstash (QStash + Redis)
 
 ### 2. Subscription Billing Pipeline (Dodo Payments)
 
-1. User clicks **Upgrade to Pro** on `/dashboard/billing`.
-2. Client calls `POST /api/billing/create-order`, which creates a Dodo Payments subscription checkout session (`POST /subscriptions`) for `DODO_PAYMENTS_PRODUCT_ID_PRO` with `user_id` metadata and returns `checkout_url`.
+1. User selects Monthly (`$5/mo`) or Yearly (`$48/yr`, 20% off) and clicks **Upgrade to Pro** on `/dashboard/billing`.
+2. Client calls `POST /api/billing/create-order` with `{ interval }`, which creates a Dodo Payments checkout session (`POST /checkouts`) for `DODO_PAYMENTS_PRODUCT_ID_PRO` (monthly) or `DODO_PAYMENTS_PRODUCT_ID_PRO_YEARLY` (yearly) with `user_id` + `billing_interval` metadata and returns `checkout_url`.
 3. User completes payment on Dodo's hosted checkout and returns to `/dashboard/billing?subscription_id=...`.
 4. Client calls `POST /api/billing/verify-payment` to verify active status with Dodo's API, update `public.users.plan = 'pro'`, insert into `public.subscriptions`, and set workspace `dm_limit_month = 0` (unlimited).
-5. `POST /api/billing/webhook` verifies Dodo Standard Webhooks signatures (`webhook-id`, `webhook-timestamp`, `webhook-signature`) via `Webhooks` from `@dodopayments/nextjs`, logs events to `webhook_events`, and handles `subscription.active`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `payment.succeeded`, and `payment.failed`.
+5. `POST /api/billing/webhook` verifies Dodo Standard Webhooks signatures (`webhook-id`, `webhook-timestamp`, `webhook-signature`) via `Webhooks` from `@dodopayments/nextjs`, logs events to `webhook_events`, and handles `subscription.active`, `subscription.renewed`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `payment.succeeded`, and `payment.failed`.
 
 ---
 
@@ -89,9 +89,9 @@ Built with **Next.js 16 (App Router)**, **Supabase**, **Upstash (QStash + Redis)
 │   ├── robots.ts                 # Crawler & AI bot rules
 │   └── sitemap.ts                # XML sitemap
 ├── components/                   # Logo, ThemeProvider, JSON-LD structured data
-├── docs/                         # Development notes, SEO action plan, infrastructure roadmap
 ├── lib/
 │   ├── supabase/                 # client.ts (browser), server.ts (SSR), admin.ts (service role)
+│   ├── dodo.ts                   # Dodo Payments environment, product ID, and interval helpers
 │   ├── edge-crypto.ts            # Web Crypto HMAC-SHA256, timingSafeEqual, Base64
 │   ├── instagram-api.ts          # Meta Graph API v24.0 client
 │   ├── plans.ts                  # Free & Pro plan definitions and limit helpers
@@ -103,7 +103,6 @@ Built with **Next.js 16 (App Router)**, **Supabase**, **Upstash (QStash + Redis)
 ├── public/                       # Static assets, llms.txt, llms-full.txt, security.txt
 ├── middleware.ts                 # Supabase session refresh, route protection, security headers
 ├── schema.sql                    # PostgreSQL schema, indexes, and RLS policies
-├── migrate-to-dodo.sql           # Migration SQL adding Dodo Payments columns
 ├── next.config.mjs               # Next.js config
 └── package.json                  # Dependencies & scripts
 ```
@@ -118,7 +117,7 @@ Built with **Next.js 16 (App Router)**, **Supabase**, **Upstash (QStash + Redis)
 - **Supabase** project (with Auth enabled for Email and/or Google OAuth)
 - **Meta Developer App** configured for Instagram Business Login and Instagram Webhooks
 - **Upstash** account (Redis REST database + QStash token/signing keys)
-- **Dodo Payments** account (Test Mode or Live Mode product priced at ₹299/month)
+- **Dodo Payments** account (Test Mode or Live Mode recurring USD products for Monthly `$5/month` and Yearly `$48/year`)
 
 ### 1. Install Dependencies
 
@@ -130,7 +129,6 @@ npm install
 
 1. Open your Supabase project's **SQL Editor**.
 2. Run [`schema.sql`](schema.sql) to create all tables (`users`, `workspaces`, `automations`, `contacts`, `subscriptions`, `webhook_events`), indexes, Row Level Security (RLS) policies, and `reset_monthly_dm_counts()`.
-3. If migrating an existing database that previously used Razorpay columns, also run [`migrate-to-dodo.sql`](migrate-to-dodo.sql).
 
 ### 3. Configure Environment Variables
 
@@ -157,7 +155,8 @@ cp .env.example .env.local
 | `DISABLE_WEBHOOK_SIGNATURE_CHECK` | Optional | Set to `true` only for local debugging to bypass Meta signature validation |
 | `DODO_PAYMENTS_API_KEY` | Yes | Dodo Payments API secret key |
 | `DODO_PAYMENTS_WEBHOOK_KEY` | Yes | Dodo Payments webhook secret (`whsec_...`) |
-| `DODO_PAYMENTS_PRODUCT_ID_PRO` | Yes | Dodo Payments recurring product ID for the ₹299/mo Pro plan |
+| `DODO_PAYMENTS_PRODUCT_ID_PRO` | Yes | Dodo Payments recurring USD product ID for the Monthly Pro plan (`$5/month`) |
+| `DODO_PAYMENTS_PRODUCT_ID_PRO_YEARLY` | Yes | Dodo Payments recurring USD product ID for the Yearly Pro plan (`$48/year`, 20% off) |
 | `DODO_PAYMENTS_RETURN_URL` | Yes | Post-checkout redirect URL (e.g. `http://localhost:3000/dashboard/billing`) |
 | `DODO_PAYMENTS_ENVIRONMENT` | Yes | `test_mode` (development) or `live_mode` (production) |
 | `NEXT_PUBLIC_APP_URL` | Yes | Public base URL (`http://localhost:3000` locally, `https://givereply.com` in prod) |
@@ -213,5 +212,4 @@ Open [http://localhost:3000](http://localhost:3000). To test Instagram or Dodo P
 
 1. Configure all production environment variables in Cloudflare Pages (with `NEXT_PUBLIC_APP_URL=https://your-domain.com`, `DODO_PAYMENTS_ENVIRONMENT=live_mode`, and `DODO_PAYMENTS_RETURN_URL=https://your-domain.com/dashboard/billing`).
 2. Configure Meta App OAuth Redirect URI (`https://your-domain.com/api/instagram/callback`), Webhook Callback URL (`https://your-domain.com/api/instagram/webhook`), and Data Deletion Callback URL (`https://your-domain.com/api/auth/data-deletion`).
-3. Configure Dodo Payments Webhook endpoint (`https://your-domain.com/api/billing/webhook`) for `subscription.active`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `payment.succeeded`, and `payment.failed`.
-4. See [`docs/roadmap.md`](docs/roadmap.md) for planned infrastructure updates (including migrating from Upstash QStash to Cloudflare Queues).
+3. Configure Dodo Payments Webhook endpoint (`https://your-domain.com/api/billing/webhook`) for `subscription.active`, `subscription.renewed`, `subscription.cancelled`, `subscription.expired`, `subscription.failed`, `payment.succeeded`, and `payment.failed`.

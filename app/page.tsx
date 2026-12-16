@@ -341,6 +341,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 export default function LandingPage() {
   const { resolvedTheme, setTheme } = useTheme()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly")
 
   const toggleTheme = () => {
     setTheme(resolvedTheme === "dark" ? "light" : "dark")
@@ -475,7 +476,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border">
             {[
               { value: "1,000", label: "Free DMs every month", sub: "No credit card required" },
-              { value: "₹299/mo", label: "Flat-rate Unlimited Pro", sub: "Zero per-contact fee hikes" },
+              { value: "$5/mo", label: "Flat-rate Unlimited Pro", sub: "$4/mo billed yearly ($48/yr)" },
               { value: "2–5 sec", label: "Real-time webhook delivery", sub: "Edge + QStash queue" },
               { value: "100%", label: "Official Meta Graph API", sub: "Organic jitter & opt-out safe" },
             ].map(stat => (
@@ -802,14 +803,62 @@ export default function LandingPage() {
       {/* ━━━━━ Pricing ━━━━━ */}
       <section id="pricing" className="py-20 lg:py-28 bg-card border-t border-border">
         <div className="mx-auto max-w-7xl px-5 sm:px-6">
-          <div className="text-center mb-14">
+          <div className="text-center mb-10">
             <p className="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400 font-semibold mb-2">
-              Transparent Pricing
+              Simple Global Pricing (USD)
             </p>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Start free. No per-contact taxes.</h2>
             <p className="mt-3 text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
-              Unlike tools that hike your bill when your follower count grows, GiveReply Pro stays a flat ₹299/month.
+              Unlike tools that hike your bill as your audience grows, GiveReply Pro stays a flat $5/month — or $4/month billed annually.
             </p>
+
+            {/* Billing Cycle Switcher */}
+            <div className="mt-8 inline-flex flex-col items-center gap-2.5">
+              <div
+                role="tablist"
+                aria-label="Billing interval"
+                className="inline-flex items-center rounded-full border border-border bg-background p-1 shadow-xs"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={billingInterval === "monthly"}
+                  onClick={() => setBillingInterval("monthly")}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    billingInterval === "monthly"
+                      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={billingInterval === "yearly"}
+                  onClick={() => setBillingInterval("yearly")}
+                  className={`inline-flex items-center gap-2 pl-4 pr-2.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    billingInterval === "yearly"
+                      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <span>Yearly</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
+                      billingInterval === "yearly"
+                        ? "bg-emerald-500 text-zinc-950"
+                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                    }`}
+                  >
+                    Save 20%
+                  </span>
+                </button>
+              </div>
+              <p className="text-[11px] font-mono text-muted-foreground">
+                Save $12/year with annual billing • Compare at $15–$145+/mo on ManyChat
+              </p>
+            </div>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
@@ -818,10 +867,11 @@ export default function LandingPage() {
               <div>
                 <h3 className="text-lg font-bold">Free</h3>
                 <p className="text-sm text-muted-foreground mt-1">Everything to launch your first automation</p>
-                <div className="mt-6 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold font-mono tracking-tight">₹0</span>
+                <div className="mt-6 flex items-baseline gap-1.5">
+                  <span className="text-4xl font-extrabold font-mono tracking-tight">$0</span>
                   <span className="text-muted-foreground text-sm">/month</span>
                 </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">Free forever • No credit card required</p>
                 <ul className="mt-7 space-y-3">
                   {[
                     "1 Instagram Account",
@@ -848,42 +898,83 @@ export default function LandingPage() {
 
             {/* Pro Plan */}
             <div className="rounded-xl border-2 border-zinc-950 dark:border-zinc-100 p-7 sm:p-8 bg-background relative flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold">Pro</h3>
-                <span className="rounded bg-blue-600 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-white">
-                  UNLIMITED DMS
-                </span>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-bold">Pro</h3>
+                  <div className="flex items-center gap-1.5">
+                    {billingInterval === "yearly" && (
+                      <span className="rounded bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                        20% OFF
+                      </span>
+                    )}
+                    <span className="rounded bg-blue-600 px-2.5 py-0.5 text-[11px] font-mono font-semibold text-white">
+                      UNLIMITED DMS
+                    </span>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">For global creators &amp; brands scaling Reels</p>
+
+                <div className="mt-6 flex items-baseline gap-2">
+                  {billingInterval === "yearly" ? (
+                    <>
+                      <span className="text-xl font-mono text-muted-foreground line-through">$5</span>
+                      <span className="text-4xl font-extrabold font-mono tracking-tight">$4</span>
+                      <span className="text-muted-foreground text-sm">/month</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-4xl font-extrabold font-mono tracking-tight">$5</span>
+                      <span className="text-muted-foreground text-sm">/month</span>
+                    </>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {billingInterval === "yearly" ? (
+                    <>
+                      Billed <span className="font-semibold text-foreground">$48/year</span> • Save $12 annually
+                    </>
+                  ) : (
+                    <>
+                      Billed monthly •{" "}
+                      <button
+                        type="button"
+                        onClick={() => setBillingInterval("yearly")}
+                        className="text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer"
+                      >
+                        Switch to yearly for $4/mo
+                      </button>
+                    </>
+                  )}
+                </p>
+
+                <ul className="mt-7 space-y-3">
+                  {[
+                    "2 Instagram Accounts",
+                    "Unlimited DMs per month",
+                    "Everything in Free",
+                    "Follower Gate — require follow before DM",
+                    "Follow-Up Messages — automated sequences",
+                    "Priority Support",
+                    "No GiveReply branding",
+                  ].map(item => (
+                    <li key={item} className="flex items-start gap-3 text-sm">
+                      <Check className="size-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="text-sm text-muted-foreground mt-1">For creators &amp; businesses scaling Reels</p>
-              <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold font-mono tracking-tight">₹299</span>
-                <span className="text-muted-foreground text-sm">/month</span>
-              </div>
-              <ul className="mt-7 space-y-3">
-                {[
-                  "2 Instagram Accounts",
-                  "Unlimited DMs per month",
-                  "Everything in Free",
-                  "Follower Gate — require follow before DM",
-                  "Follow-Up Messages — automated sequences",
-                  "Priority Support",
-                  "No GiveReply branding",
-                ].map(item => (
-                  <li key={item} className="flex items-start gap-3 text-sm">
-                    <Check className="size-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+
               <div className="mt-8 space-y-2.5">
                 <Link
                   href="/signup"
                   className="w-full inline-flex items-center justify-center h-11 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 text-sm font-semibold transition-colors"
                 >
-                  Upgrade to Pro <ArrowRight className="size-4 ml-1.5" />
+                  {billingInterval === "yearly" ? "Start Pro Yearly — $48/yr" : "Start Pro Monthly — $5/mo"}{" "}
+                  <ArrowRight className="size-4 ml-1.5" />
                 </Link>
                 <p className="text-center text-[11px] text-muted-foreground">
-                  Cancel anytime • Secure billing via Dodo Payments
+                  Cancel anytime • Cards, Apple Pay &amp; Google Pay via Dodo Payments
                 </p>
               </div>
             </div>
@@ -905,7 +996,7 @@ export default function LandingPage() {
             <FaqItem q="What are Follow-Up Messages?" a="Follow-up messages are timed automated DMs sent after the initial reply (from 30 minutes up to 48 hours later) via Upstash QStash—ideal for reminding leads about your offer or calendar link." />
             <FaqItem q="Do I need a Business or Creator account?" a="Yes, you need either an Instagram Business or Creator account. This is required by Meta to use the official Instagram Graph API." />
             <FaqItem q="Can I cancel anytime?" a="Yes. You can cancel your Pro subscription anytime, and you keep Pro features until the end of your current billing period." />
-            <FaqItem q="What payment methods do you accept?" a="Subscriptions are processed securely via Dodo Payments, supporting major credit/debit cards, UPI, and global & local payment methods." />
+            <FaqItem q="What payment methods do you accept?" a="Subscriptions are processed securely in USD via Dodo Payments, accepting major credit and debit cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and supported local payment methods worldwide." />
           </div>
         </div>
       </section>
@@ -964,7 +1055,7 @@ export default function LandingPage() {
                 <li><Link href="/features/comment-to-dm" className="hover:text-foreground transition-colors">Comment to DM</Link></li>
                 <li><Link href="/features/follower-gate" className="hover:text-foreground transition-colors">Follower Gate</Link></li>
                 <li><a href="#features" className="hover:text-foreground transition-colors">Follow-Up Messages</a></li>
-                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing (₹299/mo)</a></li>
+                <li><a href="#pricing" className="hover:text-foreground transition-colors">Pricing (From $4/mo)</a></li>
               </ul>
             </div>
 

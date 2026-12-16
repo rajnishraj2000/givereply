@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
     plan                    VARCHAR(50) NOT NULL DEFAULT 'free',
     status                  VARCHAR(50) DEFAULT 'active',
     amount                  INTEGER DEFAULT 0,
-    currency                VARCHAR(10) DEFAULT 'INR',
+    currency                VARCHAR(10) DEFAULT 'USD',
     current_period_start    TIMESTAMPTZ,
     current_period_end      TIMESTAMPTZ,
     created_at              TIMESTAMPTZ DEFAULT NOW(),

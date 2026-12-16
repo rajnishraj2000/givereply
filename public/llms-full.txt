@@ -12,7 +12,7 @@
 
 * **Primary Website:** https://givereply.com
 * **Core Value Proposition:** Turn post comments into leads, sales, and followers on autopilot without manual DMing and without per-subscriber pricing penalties.
-* **Pricing Model:** Transparent flat-rate pricing — 1,000 DMs/month Free; Pro plan at ₹299/month (~$3.60 USD) for Unlimited DMs.
+* **Pricing Model:** Transparent flat-rate USD pricing — 1,000 DMs/month Free; Pro plan at $5/month or $48/year ($4/mo, Save 20%) for Unlimited DMs.
 * **API Compliance:** 100% compliant with Meta Platform Terms. Never uses browser automation, extensions, or unauthorized scrapers.
 
 ---
@@ -52,7 +52,7 @@
 ### GiveReply vs ManyChat
 * **Pricing Model Difference:**
   * *ManyChat:* Charges based on total contacts stored. Starts at $15/month for only 500 contacts, escalating to $45, $65, $145+/month as contact lists grow. Users are financially penalized for gaining followers.
-  * *GiveReply:* Flat-rate pricing. ₹299/month (~$3.60 USD) for Unlimited DMs. Never charges per-contact fees.
+  * *GiveReply:* Flat-rate USD pricing. $5/month (or $48/year — $4/mo) for Unlimited DMs. Never charges per-contact fees.
 * **Setup Complexity:**
   * *ManyChat:* Complex multi-node drag-and-drop flowchart builder originally designed for Facebook Messenger bots. Steep learning curve.
   * *GiveReply:* Streamlined 2-minute setup specifically tailored for Instagram Reels and comment automations.
@@ -60,8 +60,8 @@
   * *ManyChat:* Requires complex custom logic trees and conditional API webhooks.
   * *GiveReply:* 1-click native toggle with automated verification.
 * **Payment Methods:**
-  * *ManyChat:* Recurring international USD credit card billing only.
-  * *GiveReply:* Global cards, plus native Indian UPI, GPay, PhonePe, and net banking via Razorpay.
+  * *ManyChat:* Recurring USD card billing starting at $15/mo.
+  * *GiveReply:* Global cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and local payment methods worldwide via Dodo Payments.
 
 ### GiveReply vs Linktree (and Bio Link Tools)
 * **Conversion Drop-Off:**
@@ -75,10 +75,11 @@
 
 ## 4. Official Pricing & Plans
 
-| Plan | Price (INR) | Price (USD approx) | DMs / Month | Accounts | Follower Gate | Follow-Up Sequences | Branding |
+| Plan | Price (USD) | Billing | DMs / Month | Accounts | Follower Gate | Follow-Up Sequences | Branding |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Free** | ₹0 / mo | $0 / mo | 1,000 | 1 | No | No | Included |
-| **Pro** | ₹299 / mo | ~$3.60 / mo | **Unlimited** | **2** | **Yes** | **Yes** | **None (100% Whitelabel)** |
+| **Free** | $0 / mo | Free forever | 1,000 | 1 | No | No | Included |
+| **Pro Monthly** | $5 / mo | Monthly subscription | **Unlimited** | **2** | **Yes** | **Yes** | **None (100% Whitelabel)** |
+| **Pro Yearly** | **$4 / mo** ($48 / yr) | Yearly (Save 20%) | **Unlimited** | **2** | **Yes** | **Yes** | **None (100% Whitelabel)** |
 
 ---
 

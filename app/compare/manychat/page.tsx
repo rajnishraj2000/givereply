@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo"
 export const metadata: Metadata = {
   title: "GiveReply vs ManyChat: The Best ManyChat Alternative for Instagram (2026)",
   description:
-    "Looking for a ManyChat alternative? GiveReply offers 1,000 free DMs/month and flat ₹299/month Pro with unlimited DMs. No contact-list penalties, no confusing flows. Compare features and pricing.",
+    "Looking for a ManyChat alternative? GiveReply offers 1,000 free DMs/month and flat $5/month Pro ($48/year with 20% off) with unlimited DMs. No contact-list penalties, no confusing flows.",
   alternates: {
     canonical: "/compare/manychat",
   },
@@ -41,7 +41,7 @@ export default function ManyChatComparisonPage() {
     },
     {
       feature: "Pro Pricing",
-      givereply: "Flat ₹299 / Month ($3.60 USD) — Unlimited DMs",
+      givereply: "Flat $5/mo — or $48/yr ($4/mo, 20% off) • Unlimited DMs",
       manychat: "$15/mo up to 500 contacts, then scales up to $145+/mo",
       winner: "givereply",
     },
@@ -82,9 +82,9 @@ export default function ManyChatComparisonPage() {
       winner: "tie",
     },
     {
-      feature: "Indian Payments & UPI Support",
-      givereply: "✅ Native UPI, GPay, PhonePe, Cards (Dodo Payments)",
-      manychat: "❌ International cards only (USD recurring billing)",
+      feature: "Global Billing & Payment Methods",
+      givereply: "✅ Cards, Apple Pay, Google Pay & 150+ countries (Dodo Payments)",
+      manychat: "Major credit cards ($15+/mo + contact tiers)",
       winner: "givereply",
     },
   ]
@@ -139,7 +139,7 @@ export default function ManyChatComparisonPage() {
             <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
               Log In
             </Link>
-            <Link href="/signup" className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all glow-primary">
+            <Link href="/signup" className="text-sm font-semibold px-4 py-2 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 transition-colors">
               Get Started Free
             </Link>
           </div>
@@ -148,18 +148,18 @@ export default function ManyChatComparisonPage() {
 
       {/* Hero Section */}
       <section className="pt-16 pb-12 px-6 text-center max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-6">
-          <Sparkles className="size-3.5" /> 2026 Comparison Guide
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-border bg-card text-blue-600 dark:text-blue-400 text-xs font-mono font-semibold mb-6">
+          <Sparkles className="size-3.5" /> 2026 COMPARISON GUIDE
         </div>
         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
           GiveReply vs ManyChat: <br className="hidden sm:inline" />
-          <span className="gradient-text">The Creator-Friendly Alternative</span>
+          <span className="text-blue-600 dark:text-blue-400">The Creator-Friendly Alternative</span>
         </h1>
         <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          Tired of ManyChat charging you more money every time your audience grows? Discover why 500+ creators are switching to GiveReply for simple, flat-rate Instagram DM automation.
+          Tired of ManyChat charging you more money every time your audience grows? Switch to GiveReply for flat-rate USD Instagram DM automation at $5/mo (or $48/year — save 20%).
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/signup" className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary">
+          <Link href="/signup" className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold text-sm transition-colors">
             Try GiveReply Free (1,000 DMs/mo) <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -169,53 +169,60 @@ export default function ManyChatComparisonPage() {
       <section className="py-12 px-6 max-w-5xl mx-auto w-full">
         <div className="grid md:grid-cols-2 gap-8 items-stretch">
           {/* GiveReply Card */}
-          <div className="glass-card p-8 rounded-2xl border-2 border-primary relative flex flex-col justify-between glow-primary">
-            <div className="absolute -top-3.5 left-8 bg-primary text-primary-foreground px-3 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider">
-              Best Value for Creators
+          <div className="rounded-xl border-2 border-zinc-950 dark:border-zinc-100 bg-card p-8 relative flex flex-col justify-between">
+            <div className="absolute -top-3.5 left-8 bg-blue-600 text-white px-3 py-0.5 rounded-md text-xs font-mono font-semibold uppercase tracking-wider">
+              Save 73%+ vs ManyChat
             </div>
             <div>
-              <h3 className="text-2xl font-bold">GiveReply</h3>
-              <p className="text-sm text-muted-foreground mt-1">Simple, flat-rate, high-converting</p>
-              <div className="mt-6 flex items-baseline gap-2">
-                <span className="text-4xl font-extrabold text-foreground">₹299</span>
-                <span className="text-muted-foreground text-sm">/ month ($3.60)</span>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-2xl font-bold">GiveReply Pro</h3>
+                <span className="rounded bg-emerald-500/15 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                  20% OFF YEARLY
+                </span>
               </div>
-              <p className="text-xs text-primary font-medium mt-1">Unlimited DMs • Never scales with contacts</p>
+              <p className="text-sm text-muted-foreground mt-1">Simple, flat-rate USD subscription</p>
+              <div className="mt-6 flex items-baseline gap-2">
+                <span className="text-4xl font-extrabold font-mono text-foreground">$4</span>
+                <span className="text-muted-foreground text-sm">/ month billed yearly ($48/yr)</span>
+              </div>
+              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium mt-1.5">
+                Or $5/month billed monthly • Unlimited DMs • Zero contact tax
+              </p>
               
               <ul className="mt-6 space-y-3 text-sm">
                 <li className="flex items-center gap-3">
-                  <Check className="size-4 text-primary shrink-0" />
-                  <span><strong>1,000 Free DMs</strong> every month</span>
+                  <Check className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span><strong>1,000 Free DMs</strong> every month on Free tier</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <Check className="size-4 text-primary shrink-0" />
+                  <Check className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span><strong>No contact penalties:</strong> 10k or 100k followers costs the same</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <Check className="size-4 text-primary shrink-0" />
+                  <Check className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span><strong>1-Click Follower Gate:</strong> Grow real followers</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <Check className="size-4 text-primary shrink-0" />
-                  <span><strong>UPI, GPay & Indian Cards</strong> accepted natively</span>
+                  <Check className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span><strong>Cards, Apple Pay &amp; Google Pay</strong> supported worldwide</span>
                 </li>
               </ul>
             </div>
-            <Link href="/signup" className="mt-8 w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors">
+            <Link href="/signup" className="mt-8 w-full h-11 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
               Start Free on GiveReply
             </Link>
           </div>
 
           {/* ManyChat Card */}
-          <div className="glass-card p-8 rounded-2xl border border-border flex flex-col justify-between opacity-90">
+          <div className="rounded-xl border border-border bg-card p-8 flex flex-col justify-between opacity-90">
             <div>
               <h3 className="text-2xl font-bold">ManyChat</h3>
               <p className="text-sm text-muted-foreground mt-1">Enterprise multi-channel bot builder</p>
               <div className="mt-6 flex items-baseline gap-2">
-                <span className="text-4xl font-extrabold text-foreground">$15 - $145+</span>
+                <span className="text-4xl font-extrabold font-mono text-foreground">$15 – $145+</span>
                 <span className="text-muted-foreground text-sm">/ month</span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">Price automatically increases as contact list grows</p>
+              <p className="text-xs text-muted-foreground mt-1.5">Price automatically increases as contact list grows</p>
               
               <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
                 <li className="flex items-center gap-3">
@@ -232,12 +239,12 @@ export default function ManyChatComparisonPage() {
                 </li>
                 <li className="flex items-center gap-3">
                   <X className="size-4 text-destructive shrink-0" />
-                  <span>No UPI support (international USD billing only)</span>
+                  <span>Up to 30x higher annual cost for growing creators</span>
                 </li>
               </ul>
             </div>
             <div className="mt-8 text-center text-xs text-muted-foreground py-3">
-              Expensive for solopreneurs & creators
+              Expensive for solopreneurs &amp; creators
             </div>
           </div>
         </div>
@@ -248,12 +255,12 @@ export default function ManyChatComparisonPage() {
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-center mb-8">
           Feature-by-Feature Breakdown
         </h2>
-        <div className="overflow-x-auto glass-card rounded-2xl border border-border">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <table className="w-full text-sm text-left">
             <thead className="bg-secondary/40 border-b border-border text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-6 py-4 font-semibold">Feature</th>
-                <th className="px-6 py-4 font-semibold text-primary">GiveReply</th>
+                <th className="px-6 py-4 font-semibold text-blue-600 dark:text-blue-400">GiveReply</th>
                 <th className="px-6 py-4 font-semibold">ManyChat</th>
               </tr>
             </thead>
@@ -262,7 +269,7 @@ export default function ManyChatComparisonPage() {
                 <tr key={idx} className="hover:bg-secondary/20 transition-colors">
                   <td className="px-6 py-4 font-medium text-foreground">{row.feature}</td>
                   <td className="px-6 py-4 text-foreground font-medium">
-                    <span className="inline-flex items-center gap-1.5 text-primary">
+                    <span className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
                       {row.givereply}
                     </span>
                   </td>
@@ -281,9 +288,9 @@ export default function ManyChatComparisonPage() {
         </h2>
         <div className="space-y-4">
           {faqs.map((faq, i) => (
-            <div key={i} className="glass-card p-6 rounded-xl border border-border">
+            <div key={i} className="rounded-xl border border-border bg-card p-6">
               <h3 className="font-semibold text-base mb-2 flex items-center gap-2">
-                <HelpCircle className="size-4 text-primary shrink-0" /> {faq.q}
+                <HelpCircle className="size-4 text-blue-600 dark:text-blue-400 shrink-0" /> {faq.q}
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed pl-6">{faq.a}</p>
             </div>
@@ -298,7 +305,7 @@ export default function ManyChatComparisonPage() {
           <p className="mt-4 text-muted-foreground text-sm">
             Set up your first comment-to-DM automation in less than 2 minutes. Free forever for 1,000 DMs/month.
           </p>
-          <Link href="/signup" className="mt-6 inline-flex items-center gap-2 px-8 h-12 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all glow-primary">
+          <Link href="/signup" className="mt-6 inline-flex items-center gap-2 px-8 h-12 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 font-semibold text-sm transition-colors">
             Start Free Now <ArrowRight className="size-4" />
           </Link>
         </div>
