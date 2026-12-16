@@ -18,6 +18,44 @@ export interface SendResult {
   ok: boolean
   id?: string
   error?: any
+  isAuthError?: boolean
+}
+
+export function isInstagramAuthError(err: any): boolean {
+  if (!err) return false
+  if (typeof err === "object") {
+    if (err.code === 190 || err.error_subcode === 463 || err.error_subcode === 467) return true
+    if (err.type === "OAuthException") return true
+    const msg = String(err.message || "").toLowerCase()
+    if (msg.includes("access token") || msg.includes("session has expired")) return true
+  }
+  const str = String(err).toLowerCase()
+  return str.includes("http 401") || str.includes("session has expired") || str.includes("oauthexception")
+}
+
+export async function refreshInstagramToken(token: string): Promise<{
+  ok: boolean
+  access_token?: string
+  expires_in?: number
+  error?: any
+}> {
+  try {
+    const res = await fetch(
+      `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`,
+      { signal: AbortSignal.timeout(10000) }
+    )
+    const json = await res.json()
+    if (!res.ok || json.error || !json.access_token) {
+      return { ok: false, error: json.error || `HTTP ${res.status}` }
+    }
+    return {
+      ok: true,
+      access_token: json.access_token,
+      expires_in: json.expires_in || 5184000,
+    }
+  } catch (e) {
+    return { ok: false, error: e }
+  }
 }
 
 async function post(path: string, token: string, body: any): Promise<SendResult> {
@@ -30,8 +68,9 @@ async function post(path: string, token: string, body: any): Promise<SendResult>
     })
     const json = await res.json()
     if (!res.ok || json.error) {
-      console.error(`[ig-api] ${path} failed:`, JSON.stringify(json.error))
-      return { ok: false, error: json.error || `HTTP ${res.status}` }
+      const err = json.error || `HTTP ${res.status}`
+      console.error(`[ig-api] ${path} failed:`, JSON.stringify(err))
+      return { ok: false, error: err, isAuthError: isInstagramAuthError(err) }
     }
     return { ok: true, id: json.id || json.message_id }
   } catch (e) {

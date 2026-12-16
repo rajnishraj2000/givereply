@@ -22,16 +22,22 @@ export default function AutomationsPage() {
   }
 
   async function toggleAutomation(id: string, currentState: boolean) {
-    const supabase = createClient()
-    await supabase.from("automations").update({ is_active: !currentState }).eq("id", id)
-    setAutomations(prev => prev.map(a => a.id === id ? { ...a, is_active: !currentState } : a))
+    const res = await fetch("/api/automations", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, is_active: !currentState }),
+    })
+    if (res.ok) {
+      setAutomations(prev => prev.map(a => a.id === id ? { ...a, is_active: !currentState } : a))
+    }
   }
 
   async function deleteAutomation(id: string) {
     if (!confirm("Delete this automation?")) return
-    const supabase = createClient()
-    await supabase.from("automations").delete().eq("id", id)
-    setAutomations(prev => prev.filter(a => a.id !== id))
+    const res = await fetch(`/api/automations?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+    if (res.ok) {
+      setAutomations(prev => prev.filter(a => a.id !== id))
+    }
   }
 
   if (loading) {

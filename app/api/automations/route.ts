@@ -1,8 +1,21 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseFollowGate, canUseFollowUp } from "@/lib/plans"
+import { invalidateWebhookCache } from "@/lib/webhook-cache"
 
 export const runtime = 'edge'
+
+async function invalidateWorkspaceCache(supabase: any, workspaceId: string | undefined) {
+  if (!workspaceId) return
+  const { data: ws } = await supabase
+    .from("workspaces")
+    .select("ig_user_id")
+    .eq("id", workspaceId)
+    .maybeSingle()
+  if (ws?.ig_user_id) {
+    await invalidateWebhookCache(ws.ig_user_id)
+  }
+}
 
 function sanitizeAutomationPayload(body: Record<string, any>, userPlan: string) {
   const allowed: Record<string, any> = {}
@@ -72,6 +85,7 @@ export async function POST(req: Request) {
   }).select().single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  await invalidateWorkspaceCache(supabase, data?.workspace_id)
   return NextResponse.json(data)
 }
 
@@ -101,6 +115,7 @@ export async function PATCH(req: Request) {
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  await invalidateWorkspaceCache(supabase, data?.workspace_id)
   return NextResponse.json(data)
 }
 
@@ -114,7 +129,15 @@ export async function DELETE(req: Request) {
   const id = searchParams.get("id")
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 })
 
+  const { data: existing } = await supabase
+    .from("automations")
+    .select("workspace_id")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle()
+
   const { error } = await supabase.from("automations").delete().eq("id", id).eq("user_id", user.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  await invalidateWorkspaceCache(supabase, existing?.workspace_id)
   return NextResponse.json({ success: true })
 }

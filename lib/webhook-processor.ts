@@ -1,7 +1,70 @@
 import { supabaseAdmin } from "@/lib/supabase/admin"
-import { sendTextDM, sendCardDM, buildFollowGateCard, verifyFollowStatus, replyToComment, fetchProfile, sleep } from "@/lib/instagram-api"
+import {
+  sendTextDM,
+  sendCardDM,
+  buildFollowGateCard,
+  verifyFollowStatus,
+  replyToComment,
+  fetchProfile,
+  refreshInstagramToken,
+  isInstagramAuthError,
+  sleep,
+} from "@/lib/instagram-api"
 import { canSendDMNow } from "@/lib/rate-limit"
 import { syncUserPlan } from "@/lib/sync-plan"
+
+const TOKEN_REFRESH_WINDOW_MS = 14 * 24 * 60 * 60 * 1000 // Refresh tokens within 14 days of expiry
+
+async function markWorkspaceTokenExpired(workspaceId: string, igUsername?: string | null) {
+  console.error(`[processor] ❌ Instagram access token expired/invalid for @${igUsername || workspaceId}. Marking workspace inactive.`)
+  await supabaseAdmin
+    .from("workspaces")
+    .update({ is_active: false, updated_at: new Date().toISOString() })
+    .eq("id", workspaceId)
+}
+
+async function ensureValidWorkspaceToken(workspace: any): Promise<string> {
+  if (!workspace.ig_access_token) {
+    await markWorkspaceTokenExpired(workspace.id, workspace.ig_username)
+    throw new Error("TOKEN_EXPIRED: Missing Instagram access token — reconnect account in Dashboard > IG Accounts")
+  }
+
+  if (workspace.ig_token_expires_at) {
+    const expiresAtMs = new Date(workspace.ig_token_expires_at).getTime()
+    const remainingMs = expiresAtMs - Date.now()
+
+    if (!Number.isNaN(expiresAtMs) && remainingMs <= 0) {
+      await markWorkspaceTokenExpired(workspace.id, workspace.ig_username)
+      throw new Error(`TOKEN_EXPIRED: Instagram access token for @${workspace.ig_username || workspace.ig_user_id} expired on ${new Date(expiresAtMs).toISOString()} — reconnect account in Dashboard > IG Accounts`)
+    }
+
+    if (!Number.isNaN(expiresAtMs) && remainingMs < TOKEN_REFRESH_WINDOW_MS) {
+      console.log(`[processor] 🔄 Proactively refreshing Instagram token for @${workspace.ig_username}...`)
+      const refreshed = await refreshInstagramToken(workspace.ig_access_token)
+      if (refreshed.ok && refreshed.access_token) {
+        const newExpiry = new Date(Date.now() + (refreshed.expires_in || 5184000) * 1000).toISOString()
+        await supabaseAdmin
+          .from("workspaces")
+          .update({
+            ig_access_token: refreshed.access_token,
+            ig_token_expires_at: newExpiry,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", workspace.id)
+        workspace.ig_access_token = refreshed.access_token
+        workspace.ig_token_expires_at = newExpiry
+        console.log(`[processor] ✅ Token refreshed for @${workspace.ig_username}, new expiry: ${newExpiry}`)
+      } else if (isInstagramAuthError(refreshed.error)) {
+        await markWorkspaceTokenExpired(workspace.id, workspace.ig_username)
+        throw new Error(`TOKEN_EXPIRED: Instagram token refresh failed — reconnect account in Dashboard > IG Accounts`)
+      } else {
+        console.warn(`[processor] ⚠️ Token refresh skipped/failed transiently:`, refreshed.error)
+      }
+    }
+  }
+
+  return workspace.ig_access_token
+}
 
 // ============================================================================
 // 1. HELPERS & FORMATTING
@@ -148,19 +211,62 @@ interface WorkspaceContext {
   webhookId: string
 }
 
+async function recordAutomationResult(
+  workspace: any,
+  automation: any,
+  result: { ok: boolean; error?: any; isAuthError?: boolean },
+  incrementTriggered: boolean
+) {
+  if (result.ok) {
+    await supabaseAdmin
+      .from("workspaces")
+      .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
+      .eq("id", workspace.id)
+
+    await supabaseAdmin
+      .from("automations")
+      .update({
+        total_sent: (automation.total_sent || 0) + 1,
+        ...(incrementTriggered ? { total_triggered: (automation.total_triggered || 0) + 1 } : {}),
+      })
+      .eq("id", automation.id)
+    return
+  }
+
+  await supabaseAdmin
+    .from("automations")
+    .update({
+      total_failed: (automation.total_failed || 0) + 1,
+      ...(incrementTriggered ? { total_triggered: (automation.total_triggered || 0) + 1 } : {}),
+    })
+    .eq("id", automation.id)
+
+  if (result.isAuthError) {
+    await markWorkspaceTokenExpired(workspace.id, workspace.ig_username)
+    throw new Error(`TOKEN_EXPIRED: ${JSON.stringify(result.error)}`)
+  }
+  throw new Error(`DM_SEND_FAILED: ${JSON.stringify(result.error)}`)
+}
+
 async function resolveWorkspaceContext(webhookId: string): Promise<WorkspaceContext | null> {
   // Find workspace by IG user ID or FB page ID
   const { data: workspace, error: wsError } = await supabaseAdmin
     .from("workspaces")
     .select("*")
     .or(`ig_user_id.eq.${webhookId},fb_page_id.eq.${webhookId}`)
-    .eq("is_active", true)
     .maybeSingle()
 
   if (!workspace) {
-    console.log(`[processor] ❌ No active workspace for webhookId: ${webhookId}. Error: ${wsError?.message}`)
+    console.log(`[processor] ❌ No workspace found for webhookId: ${webhookId}. Error: ${wsError?.message}`)
     return null
   }
+
+  if (!workspace.is_active) {
+    throw new Error(`WORKSPACE_INACTIVE: Workspace @${workspace.ig_username || webhookId} is inactive (token likely expired) — reconnect in Dashboard > IG Accounts`)
+  }
+
+  // Validate and proactively refresh Instagram access token before making Graph API calls
+  await ensureValidWorkspaceToken(workspace)
 
   // Query all workspace IG user IDs and usernames to prevent bot loops between connected accounts
   const { data: allWorkspaces } = await supabaseAdmin.from("workspaces").select("ig_user_id, ig_username")
@@ -270,10 +376,18 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
   const publicReply = getVariedPublicReply(senderUsername || undefined)
   const replyResult = await replyToComment(workspace.ig_access_token, commentId, publicReply)
   console.log(`[processor] Public reply: ${replyResult.ok ? '✅ Sent' : '❌ Failed: ' + JSON.stringify(replyResult.error)}`)
+  if (!replyResult.ok && replyResult.isAuthError) {
+    await markWorkspaceTokenExpired(workspace.id, workspace.ig_username)
+    throw new Error(`TOKEN_EXPIRED: ${JSON.stringify(replyResult.error)}`)
+  }
 
   // Follow Gate check
   if (match.require_follow) {
     const followResult = await verifyFollowStatus(senderId, workspace.ig_access_token)
+    if (followResult.error === "auth") {
+      await markWorkspaceTokenExpired(workspace.id, workspace.ig_username)
+      throw new Error("TOKEN_EXPIRED: Instagram follow check failed with auth error")
+    }
     if (followResult.follows !== true) {
       console.log(`[processor] 🔒 Sender ${senderId} not confirmed follower. Sending Follow Gate card.`)
       const cardRes = await sendCardDM(
@@ -282,12 +396,7 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
         buildFollowGateCard({ username: workspace.ig_username || "", ruleId: match.id })
       )
 
-      if (cardRes.ok) {
-        await supabaseAdmin
-          .from("workspaces")
-          .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
-          .eq("id", workspace.id)
-      }
+      await recordAutomationResult(workspace, match, cardRes, true)
 
       // Tag contact with pending follow gate (clean out any old gate_unlocked or retry_warned tags)
       const existingTags = (contactRecord?.tags || []).filter((t: string) => t !== `gate_unlocked:${match.id}` && t !== "retry_warned")
@@ -310,19 +419,7 @@ async function handleCommentChange(change: any, ctx: WorkspaceContext) {
   const message = formatResponseMessage(match, userPlan)
   const result = await sendTextDM(workspace.ig_access_token, { comment_id: commentId }, message)
 
-  // Update stats
-  await supabaseAdmin
-    .from("workspaces")
-    .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
-    .eq("id", workspace.id)
-
-  await supabaseAdmin
-    .from("automations")
-    .update({
-      total_sent: (match.total_sent || 0) + 1,
-      total_triggered: (match.total_triggered || 0) + 1,
-    })
-    .eq("id", match.id)
+  await recordAutomationResult(workspace, match, result, true)
 
   // Upsert contact and mark unlocked
   let isFollower: boolean | null = null
@@ -411,27 +508,15 @@ async function handlePostbackEvent(event: any, ctx: WorkspaceContext) {
     const message = formatResponseMessage(automation, userPlan, "🎉 Thanks for following!")
     const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
 
-    if (result.ok) {
-      await supabaseAdmin
-        .from("workspaces")
-        .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
-        .eq("id", workspace.id)
+    await recordAutomationResult(workspace, automation, result, false)
 
-      await supabaseAdmin
-        .from("automations")
-        .update({ total_sent: (automation.total_sent || 0) + 1 })
-        .eq("id", automation.id)
-
-      await scheduleAutomationFollowUps({
-        workspaceId: workspace.id,
-        recipientId: senderId,
-        automation,
-        accessToken: workspace.ig_access_token,
-        userPlan,
-      })
-    } else {
-      console.warn(`[processor] ❌ sendTextDM postback failed for ${senderId}:`, result.error)
-    }
+    await scheduleAutomationFollowUps({
+      workspaceId: workspace.id,
+      recipientId: senderId,
+      automation,
+      accessToken: workspace.ig_access_token,
+      userPlan,
+    })
   } else {
     // API explicitly returned follows === false
     const recentRetry = await isRecentRetrySent(workspace.id, senderId)
@@ -593,27 +678,15 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
         const message = formatResponseMessage(followGatedAuto, userPlan, "🎉 Thanks for following!")
         const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
 
-        if (result.ok) {
-          await supabaseAdmin
-            .from("workspaces")
-            .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
-            .eq("id", workspace.id)
+        await recordAutomationResult(workspace, followGatedAuto, result, false)
 
-          await supabaseAdmin
-            .from("automations")
-            .update({ total_sent: (followGatedAuto.total_sent || 0) + 1 })
-            .eq("id", followGatedAuto.id)
-
-          await scheduleAutomationFollowUps({
-            workspaceId: workspace.id,
-            recipientId: senderId,
-            automation: followGatedAuto,
-            accessToken: workspace.ig_access_token,
-            userPlan,
-          })
-        } else {
-          console.warn(`[processor] ❌ sendTextDM failed for ${senderId}:`, result.error)
-        }
+        await scheduleAutomationFollowUps({
+          workspaceId: workspace.id,
+          recipientId: senderId,
+          automation: followGatedAuto,
+          accessToken: workspace.ig_access_token,
+          userPlan,
+        })
       }
     } else {
       // API explicitly returned follows=false (rare, only trust this if no error)
@@ -650,15 +723,7 @@ async function handleDirectMessageEvent(event: any, ctx: WorkspaceContext) {
   const message = formatResponseMessage(match, userPlan)
   const result = await sendTextDM(workspace.ig_access_token, { id: senderId }, message)
 
-  await supabaseAdmin
-    .from("workspaces")
-    .update({ dm_count_month: (workspace.dm_count_month || 0) + 1 })
-    .eq("id", workspace.id)
-
-  await supabaseAdmin
-    .from("automations")
-    .update({ total_sent: (match.total_sent || 0) + 1 })
-    .eq("id", match.id)
+  await recordAutomationResult(workspace, match, result, true)
 
   // Extract email if message text contains one
   const emailMatch = rawMessageText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)

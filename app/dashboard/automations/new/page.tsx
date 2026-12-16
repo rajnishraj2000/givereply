@@ -93,25 +93,29 @@ export default function NewAutomationPage() {
         ? [selectedPostId]
         : []
 
-      const { error: insertError } = await supabase.from("automations").insert({
-        user_id: user.id,
-        workspace_id: workspaceId,
-        name,
-        trigger_source: triggerSource,
-        trigger_type: triggerType,
-        trigger_keywords: keywordArray,
-        trigger_post_ids: triggerPostIds,
-        response_message: responseMessage,
-        include_link: includeLink,
-        link_url: linkUrl || null,
-        require_follow: requireFollow && canUseFollowGate(userPlan),
-        follow_up_steps: canUseFollowUp(userPlan) ? followUpSteps : [],
-        is_active: true,
+      const res = await fetch("/api/automations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspace_id: workspaceId,
+          name,
+          trigger_source: triggerSource,
+          trigger_type: triggerType,
+          trigger_keywords: keywordArray,
+          trigger_post_ids: triggerPostIds,
+          response_message: responseMessage,
+          include_link: includeLink,
+          link_url: linkUrl || null,
+          require_follow: requireFollow && canUseFollowGate(userPlan),
+          follow_up_steps: canUseFollowUp(userPlan) ? followUpSteps : [],
+          is_active: true,
+        }),
       })
 
-      if (insertError) {
-        console.error("Failed to save automation:", insertError)
-        alert(`Error saving automation: ${insertError.message}`)
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        console.error("Failed to save automation:", errData)
+        alert(`Error saving automation: ${errData.error || res.statusText}`)
         return
       }
 

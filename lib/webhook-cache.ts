@@ -22,6 +22,16 @@ function keywordMatches(keywords: string[], text: string): boolean {
   })
 }
 
+export async function invalidateWebhookCache(igUserId: string): Promise<void> {
+  const r = getRedis()
+  if (!r || !igUserId) return
+  try {
+    await r.del(`automations:${igUserId}`)
+  } catch (err) {
+    console.warn("[webhook-cache] Failed to invalidate cache:", err)
+  }
+}
+
 export async function shouldProcessWebhook(igUserId: string, text: string, type: "comment" | "dm"): Promise<boolean> {
   const r = getRedis()
   if (!r) return true // Fallback to processing if Redis is unavailable

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Zap, MessageSquare, Users, BarChart3, Plus, Crown, Send, TrendingUp } from "lucide-react"
+import { ArrowRight, Zap, MessageSquare, Users, BarChart3, Plus, Crown, Send, TrendingUp, AlertTriangle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { getDMUsagePercent, getPlanConfig } from "@/lib/plans"
 import { formatNumber } from "@/lib/utils"
@@ -30,6 +30,8 @@ export default function DashboardPage() {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
+
+    await fetch("/api/instagram/refresh", { method: "POST" }).catch(() => {})
 
     const { data: profile } = await supabase.from("users").select("*").eq("id", user.id).maybeSingle()
     const { data: workspaces } = await supabase.from("workspaces").select("*").eq("user_id", user.id)
@@ -67,9 +69,31 @@ export default function DashboardPage() {
 
   const plan = getPlanConfig(data.user?.plan || "free")
   const usagePercent = getDMUsagePercent(data.user?.plan || "free", data.monthlyDMs)
+  const expiredWorkspaces = data.workspaces.filter((w: any) =>
+    !w.is_active || (w.ig_token_expires_at && new Date(w.ig_token_expires_at).getTime() <= Date.now())
+  )
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10">
+      {expiredWorkspaces.length > 0 && (
+        <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <AlertTriangle className="size-5 text-destructive shrink-0 mt-0.5 sm:mt-0" />
+            <div>
+              <p className="text-sm font-semibold text-destructive">Instagram Connection Expired</p>
+              <p className="text-xs text-muted-foreground">
+                Reconnect {expiredWorkspaces.map((w: any) => `@${w.ig_username || w.name}`).join(", ")} to resume automated comment replies and DMs.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/accounts"
+            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors w-fit"
+          >
+            Reconnect Account <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      )}
       {/* Header */}
       <header className="flex flex-col justify-between gap-5 border-b border-border pb-7 sm:flex-row sm:items-end">
         <div>

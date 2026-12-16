@@ -135,15 +135,20 @@ export async function POST(request: NextRequest) {
 
     // Always log the event to Supabase webhook_events first
     const { supabaseAdmin } = await import("@/lib/supabase/admin")
-    const { error: insertError } = await supabaseAdmin.from("webhook_events").insert({
-      event_type: body.object || "instagram",
-      payload: body,
-      processed: false,
-    })
+    const { data: insertedEvent, error: insertError } = await supabaseAdmin
+      .from("webhook_events")
+      .insert({
+        event_type: body.object || "instagram",
+        payload: body,
+        processed: false,
+      })
+      .select("id")
+      .single()
+
     if (insertError) {
       console.error("[webhook] ❌ Failed to insert webhook_event:", insertError.message)
     } else {
-      console.log("[webhook] ✅ Webhook event logged to Supabase")
+      console.log("[webhook] ✅ Webhook event logged to Supabase:", insertedEvent?.id)
     }
 
     if (!body.entry) {
@@ -165,7 +170,7 @@ export async function POST(request: NextRequest) {
         console.log("[webhook] Forwarding to QStash:", qstashUrl)
         await qstash.publishJSON({
           url: qstashUrl,
-          body,
+          body: { ...body, _webhookEventId: insertedEvent?.id },
         })
         console.log("[webhook] ✅ Queued via QStash in", Date.now() - startTime, "ms")
         return NextResponse.json({ success: true, queued: true }, { status: 200 })
@@ -177,16 +182,25 @@ export async function POST(request: NextRequest) {
     // Direct processing (when QStash is not configured or in development)
     console.log("[webhook] Processing event directly (no QStash)...")
     const { processInstagramWebhook } = await import("@/lib/webhook-processor")
-    const result = await processInstagramWebhook(body)
-    console.log("[webhook] ✅ Direct processing complete in", Date.now() - startTime, "ms. Result:", JSON.stringify(result))
-
-    // Mark all recent unprocessed events as processed
-    await supabaseAdmin.from("webhook_events")
-      .update({ processed: true })
-      .eq("processed", false)
-      .eq("event_type", body.object || "instagram")
-
-    return NextResponse.json({ success: true, direct: true }, { status: 200 })
+    try {
+      const result = await processInstagramWebhook(body)
+      console.log("[webhook] ✅ Direct processing complete in", Date.now() - startTime, "ms. Result:", JSON.stringify(result))
+      if (insertedEvent?.id) {
+        await supabaseAdmin.from("webhook_events")
+          .update({ processed: true, processing_error: null })
+          .eq("id", insertedEvent.id)
+      }
+      return NextResponse.json({ success: true, direct: true }, { status: 200 })
+    } catch (procErr: any) {
+      const errMsg = procErr?.message || String(procErr)
+      console.error("[webhook] ❌ Direct processing error:", errMsg)
+      if (insertedEvent?.id) {
+        await supabaseAdmin.from("webhook_events")
+          .update({ processed: false, processing_error: errMsg })
+          .eq("id", insertedEvent.id)
+      }
+      return NextResponse.json({ success: false, error: errMsg }, { status: 200 })
+    }
   } catch (error: any) {
     console.error("[webhook] ❌ Error:", error?.message || error, "| Stack:", error?.stack?.slice(0, 300))
     return NextResponse.json({ success: true }, { status: 200 }) // Always return 200 to Meta

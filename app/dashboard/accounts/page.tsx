@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Instagram, Plus, Trash2, CheckCircle2, XCircle, Crown, AlertCircle } from "lucide-react"
+import { Instagram, Plus, Trash2, CheckCircle2, XCircle, Crown, AlertCircle, RefreshCw } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { canAddAccount, getPlanConfig } from "@/lib/plans"
 import Link from "next/link"
@@ -36,12 +36,20 @@ export default function AccountsPage() {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
+    // Proactively refresh expiring tokens or mark already-expired ones inactive
+    await fetch("/api/instagram/refresh", { method: "POST" }).catch(() => {})
     const { data: profile } = await supabase.from("users").select("plan").eq("id", user.id).maybeSingle()
     setUserPlan(profile?.plan || "free")
     const { data, error } = await supabase.from("workspaces").select("*").eq("user_id", user.id).order("created_at")
     console.log("[accounts] Loaded workspaces:", data?.length, "Error:", error?.message)
     setWorkspaces(data || [])
     setLoading(false)
+  }
+
+  function isWorkspaceExpired(ws: any): boolean {
+    if (!ws.is_active) return true
+    if (!ws.ig_token_expires_at) return false
+    return new Date(ws.ig_token_expires_at).getTime() <= Date.now()
   }
 
   async function removeAccount(id: string) {
@@ -88,8 +96,10 @@ export default function AccountsPage() {
 
       {/* Account Slots */}
       <div className="grid gap-4 mt-7 sm:grid-cols-2">
-        {workspaces.map(ws => (
-          <div key={ws.id} className="glass-card p-5 group">
+        {workspaces.map(ws => {
+          const expired = isWorkspaceExpired(ws)
+          return (
+          <div key={ws.id} className={`glass-card p-5 group ${expired ? "border-destructive/50" : ""}`}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <div className="size-12 rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 flex items-center justify-center text-white font-bold">
@@ -98,10 +108,10 @@ export default function AccountsPage() {
                 <div>
                   <h3 className="text-sm font-semibold">@{ws.ig_username || ws.name}</h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    {ws.is_active ? (
+                    {!expired ? (
                       <><CheckCircle2 className="size-3 text-green-500" /><span className="text-[11px] text-green-500">Connected</span></>
                     ) : (
-                      <><XCircle className="size-3 text-red-500" /><span className="text-[11px] text-red-500">Disconnected</span></>
+                      <><XCircle className="size-3 text-red-500" /><span className="text-[11px] text-red-500 font-medium">Token Expired — Reconnect Required</span></>
                     )}
                   </div>
                 </div>
@@ -110,6 +120,19 @@ export default function AccountsPage() {
                 <Trash2 className="size-4" />
               </button>
             </div>
+            {expired && (
+              <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between gap-3">
+                <p className="text-xs text-destructive">
+                  Your 60-day Instagram token expired{ws.ig_token_expires_at ? ` on ${new Date(ws.ig_token_expires_at).toLocaleDateString()}` : ""}. Reconnect to resume DMs.
+                </p>
+                <button
+                  onClick={connectInstagram}
+                  className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+                >
+                  <RefreshCw className="size-3" /> Reconnect
+                </button>
+              </div>
+            )}
             <div className="mt-4 pt-4 border-t border-border grid grid-cols-2 gap-4 text-xs">
               <div>
                 <p className="text-muted-foreground">DMs This Month</p>
@@ -131,7 +154,8 @@ export default function AccountsPage() {
               </div>
             </div>
           </div>
-        ))}
+          )
+        })}
 
         {/* Add Account Slot */}
         {canAdd ? (

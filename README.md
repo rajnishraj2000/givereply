@@ -182,6 +182,7 @@ Open [http://localhost:3000](http://localhost:3000). To test Instagram or Dodo P
 | `/api/instagram/connect` | `GET` | Initiates Instagram Business OAuth flow |
 | `/api/instagram/callback` | `GET` | Exchanges OAuth code for long-lived token, saves workspace, subscribes webhooks |
 | `/api/instagram/media` | `GET` | Fetches recent Instagram posts/Reels for a workspace |
+| `/api/instagram/refresh` | `POST` | Proactively refreshes expiring 60-day Instagram tokens and flags expired ones |
 | `/api/instagram/subscribe` | `POST` | Manually re-subscribes active workspaces to Instagram webhook fields |
 | `/api/instagram/webhook` | `GET`, `POST` | Meta webhook verification & incoming event ingestion |
 | `/api/qstash/process-webhook` | `POST` | QStash consumer that executes `processInstagramWebhook` |

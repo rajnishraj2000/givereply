@@ -50,9 +50,13 @@ export async function GET(request: NextRequest) {
     // 2. Exchange for long-lived token
     const longTokenRes = await fetch(`https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${appSecret}&access_token=${shortToken}`)
     const longTokenData = await longTokenRes.json()
+    const hasLongToken = Boolean(longTokenData.access_token)
+    if (!hasLongToken) {
+      console.warn("[ig-callback] ⚠️ Long-lived token exchange failed, falling back to 1-hour short-lived token:", JSON.stringify(longTokenData))
+    }
     const longToken = longTokenData.access_token || shortToken
-    const expiresIn = longTokenData.expires_in || 5184000 // default 60 days
-    console.log("[ig-callback] Step 2 success. Long-lived token obtained. Expires in:", expiresIn, "seconds")
+    const expiresIn = hasLongToken ? (longTokenData.expires_in || 5184000) : 3600 // 60 days vs 1 hour fallback
+    console.log("[ig-callback] Step 2:", hasLongToken ? "Long-lived token obtained." : "Using short-lived fallback.", "Expires in:", expiresIn, "seconds")
 
     // 3. Get IG username and profile info using /me
     console.log("[ig-callback] Step 3: Fetching profile info using /me...")
